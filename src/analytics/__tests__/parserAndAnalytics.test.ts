@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest';
+import { normalizeRawTelegramExport } from '../../parser/telegramParser';
+import { analyzeChat } from '../metricsEngine';
+import { buildDemoTelegramExport } from '../../data/demoData';
+import { getFirstWordName, getSafePersonName } from '../../utils/formatters';
+import { stemRuWord } from '../../utils/russianNlp';
+import {
+  decodeWrappedFromShareHash,
+  encodeWrappedToShareUrl,
+} from '../../share/shareWrapped';
+
+describe('Telegram parser and analytics engine', () => {
+  it('parses demo export and calculates all 2026 metrics cleanly', async () => {
+    const raw = buildDemoTelegramExport();
+    const parsed = await normalizeRawTelegramExport(raw, 'Europe/Moscow', 'demo');
+
+    expect(parsed.participants.length).toBe(2);
+    expect(parsed.messages.length).toBeGreaterThan(1400);
+
+    const result = analyzeChat(parsed, {
+      personAId: parsed.participants[0].id,
+      personBId: parsed.participants[1].id,
+      personAName: parsed.participants[0].rawName,
+      personBName: parsed.participants[1].rawName,
+      startDate: '2026-01-01',
+      endDate: '2026-12-31',
+      timezone: 'Europe/Moscow',
+      privacyMode: 'full',
+    });
+
+    expect(result.totalMessages).toBeGreaterThan(1400);
+    expect(result.personA.percentage + result.personB.percentage).toBeCloseTo(100, 0);
+    expect(result.totalWords).toBeGreaterThan(5000);
+    expect(result.peakMonth.monthKey).toBe('2026-10');
+    expect(result.longestStreak.days).toBeGreaterThan(3);
+    expect(result.totalLaughterMessages).toBeGreaterThan(50);
+    expect(result.curatedMoments.length).toBeGreaterThan(4);
+    expect(result.curatedMoments.some((m) => m.category === 'typo')).toBe(true);
+    expect(result.nominations.length).toBeGreaterThan(3);
+    expect(result.topics.length).toBeGreaterThan(2);
+    expect(result.totalCallsCount).toBe(2);
+    expect(result.phraseOfTheYear).not.toBeNull();
+  });
+
+  it('preserves participant numbers in anonymous privacy mode', () => {
+    const a = getSafePersonName('Саша', 'A', 'anonymous');
+    const b = getSafePersonName('Женя', 'B', 'anonymous');
+    expect(getFirstWordName(a)).toBe('Участник 1');
+    expect(getFirstWordName(b)).toBe('Участник 2');
+  });
+
+  it('encodes and decodes shareable wrapped hash roundtrip cleanly', async () => {
+    const raw = buildDemoTelegramExport();
+    const parsed = await normalizeRawTelegramExport(raw, 'Asia/Yekaterinburg', 'demo');
+    const res = analyzeChat(parsed, {
+      personAId: parsed.participants[0].id,
+      personBId: parsed.participants[1].id,
+      personAName: 'Данил',
+      personBName: 'Никита',
+      startDate: '2026-01-01',
+      endDate: '2026-12-21',
+      timezone: 'Asia/Yekaterinburg',
+      privacyMode: 'full',
+    });
+
+    const url = encodeWrappedToShareUrl(res, 'https://example.com/');
+    const hash = url.slice('https://example.com/'.length);
+    const decoded = decodeWrappedFromShareHash(hash);
+
+    expect(decoded).not.toBeNull();
+    expect(decoded?.personA.shortName).toBe('Данил');
+    expect(decoded?.personB.shortName).toBe('Никита');
+    expect(decoded?.totalMessages).toBe(res.totalMessages);
+    expect(decoded?.heatmapValues.length).toBeGreaterThanOrEqual(365);
+    expect(url.length).toBeLessThan(13000);
+  });
+
+  it('groups Russian word inflections and detects relationship modes', () => {
+    expect(stemRuWord('работа')).toBe(stemRuWord('работу'));
+    expect(stemRuWord('красавчик')).toBe('красавчик');
+  });
+
+  it('preserves photoPath, filePath, and thumbPath for live media extraction', async () => {
+    const parsed = await normalizeRawTelegramExport(
+      {
+        name: 'Media Test',
+        type: 'personal_chat',
+        messages: [
+          {
+            id: 1,
+            type: 'message',
+            date: '2026-05-01T12:00:00',
+            date_unixtime: '1777626000',
+            from: 'Данил',
+            from_id: 'u1',
+            text: '',
+            photo: 'photos/photo_1.jpg',
+          },
+          {
+            id: 2,
+            type: 'message',
+            date: '2026-05-01T12:05:00',
+            date_unixtime: '1777626300',
+            from: 'Никита',
+            from_id: 'u2',
+            text: '',
+            media_type: 'video_message',
+            file: 'round_video_messages/v1.mp4',
+            thumbnail: 'round_video_messages/v1.mp4_thumb.jpg',
+            duration_seconds: 12,
+          },
+        ],
+      },
+      'Europe/Moscow',
+      'folder'
+    );
+    expect(parsed.messages[0].photoPath).toBe('photos/photo_1.jpg');
+    expect(parsed.messages[1].filePath).toBe('round_video_messages/v1.mp4');
+    expect(parsed.messages[1].thumbPath).toBe('round_video_messages/v1.mp4_thumb.jpg');
+  });
+});

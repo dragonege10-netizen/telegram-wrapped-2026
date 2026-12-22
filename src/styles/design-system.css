@@ -1,0 +1,137 @@
+:root {
+  --font-display: 'Unbounded', 'Onest', sans-serif;
+  --font-brutal: 'Dela Gothic One', 'Unbounded', sans-serif;
+  --font-condensed: 'Oswald', 'Onest', sans-serif;
+  --font-sans: 'Onest', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Acid Editorial Palette */
+  --ink: #0c0c0f;
+  --ink-soft: #17171d;
+  --paper: #f3f0e8;
+  --paper-warm: #eae4d6;
+  --acid-lime: #ccff00;
+  --signal-red: #ff2e17;
+  --electric-cyan: #00c4ff;
+  --canary: #ffe600;
+  --hyper-violet: #8b6eff;
+  --hot-pink: #ff2b8e;
+  --neon-mint: #1eff96;
+  --acid-orange: #ff6b00;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* Noise grain texture overlay for poster print feel */
+.poster-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.065'/%3E%3C/svg%3E");
+}
+
+/* Halftone dot grid pattern */
+.halftone-dots {
+  background-image: radial-gradient(currentColor 1.4px, transparent 1.4px);
+  background-size: 14px 14px;
+}
+
+/* Kinetic marquee ticker */
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 18s linear infinite;
+}
+
+@keyframes slow-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin-slow {
+  animation: slow-spin 28s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track,
+  .spin-slow {
+    animation: none !important;
+  }
+}
+
+.reduced-motion .marquee-track,
+.reduced-motion .spin-slow {
+  animation: none !important;
+}
+
+/* Brutalist block label style inspired by editorial posters */
+.block-label {
+  display: inline-block;
+  padding: 0.16em 0.42em;
+  line-height: 1.04;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* Fluted ribbed wave CSS highlight */
+.ribbed-overlay {
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.12) 0px,
+    rgba(255, 255, 255, 0.12) 2px,
+    rgba(0, 0, 0, 0.18) 2px,
+    rgba(0, 0, 0, 0.18) 7px
+  );
+  mix-blend-mode: overlay;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.04);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+}
+
+/* Hide scrollbars inside story viewport */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

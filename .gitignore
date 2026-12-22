@@ -1,0 +1,27 @@
+# Dependencies & build
+node_modules/
+dist/
+dist-ssr/
+*.local
+*.tsbuildinfo
+
+# Personal chat archives & private exports — NEVER commit
+*.zip
+*.tar
+*.gz
+*.tgwrapped
+result.json
+messages*.json
+ChatExport_*
+chat_export*
+private-*
+.wrapped-shares/
+**/private/*
+.env
+.env.*
+
+# Logs & OS
+*.log
+.DS_Store
+.vscode/
+.idea/
