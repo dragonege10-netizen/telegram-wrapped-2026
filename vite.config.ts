@@ -80,7 +80,7 @@ function attachShareMiddleware(middlewares: Connect.Server) {
 }
 
 const PRODUCTION_CSP =
-  "default-src 'self' data: blob: 'unsafe-inline'; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; font-src 'self' https://fonts.gstatic.com data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; media-src 'self' blob: data:; script-src 'self' 'unsafe-inline';";
+  "default-src 'self' data: blob: 'unsafe-inline'; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; font-src 'self' https://fonts.gstatic.com data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; media-src 'self' blob: data:; script-src 'self' 'unsafe-inline' blob:; worker-src 'self' blob: data:;";
 
 export default defineConfig({
   base: './',

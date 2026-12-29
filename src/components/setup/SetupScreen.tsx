@@ -31,9 +31,9 @@ import type {
 } from '../../types/wrapped';
 import {
   normalizeRawTelegramExport,
-  parseTelegramFileInput,
   type ParseProgress,
 } from '../../parser/telegramParser';
+import { runParseInWorker } from '../../workers/analysisClient';
 import { buildDemoTelegramExport } from '../../data/demoData';
 import { formatNumberRu, stripTrailingEmoji } from '../../utils/formatters';
 import { downloadOfflineAppHtml, tryParseWrappedBundle } from '../../share/shareWrapped';
@@ -41,6 +41,8 @@ import { downloadOfflineAppHtml, tryParseWrappedBundle } from '../../share/share
 interface SetupScreenProps {
   parsedChat: ParsedChatResult | null;
   config: AnalysisConfig;
+  isAnalyzing?: boolean;
+  onCancelAnalyze?: () => void;
   onParsed: (parsed: ParsedChatResult, suggestedConfig: AnalysisConfig) => void;
   onLoadedBundle: (analytics: ChatAnalyticsResult) => void;
   onUpdateConfig: (next: AnalysisConfig) => void;
@@ -181,6 +183,8 @@ function readAllFilesFromDataTransfer(dataTransfer: DataTransfer): Promise<File[
 export function SetupScreen({
   parsedChat,
   config,
+  isAnalyzing = false,
+  onCancelAnalyze,
   onParsed,
   onLoadedBundle,
   onUpdateConfig,
@@ -188,6 +192,7 @@ export function SetupScreen({
 }: SetupScreenProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
+  const parseAbortRef = useRef<AbortController | null>(null);
 
   const [isDragging, setIsDragging] = useState(false);
   const [progress, setProgress] = useState<ParseProgress | null>(null);
@@ -257,8 +262,12 @@ export function SetupScreen({
         }
       }
 
+      parseAbortRef.current?.abort();
+      const controller = new AbortController();
+      parseAbortRef.current = controller;
       const tz = config.timezone || detectedTz;
-      const result = await parseTelegramFileInput(files, tz, setProgress);
+      const result = await runParseInWorker(files, tz, setProgress, controller.signal);
+      parseAbortRef.current = null;
       const pA = result.participants[0] || { id: 'a', rawName: 'Участник 1', messageCount: 0 };
       const pB = result.participants[1] || { id: 'b', rawName: 'Участник 2', messageCount: 0 };
 
@@ -628,20 +637,44 @@ export function SetupScreen({
             </div>
           </div>
 
-          {/* Progress indicator */}
+          {/* Progress indicator with Cancel */}
           {progress && (
             <div style={{ marginTop: 20 }}>
               <div
                 style={{
                   display: 'flex',
+                  alignItems: 'center',
                   justifyContent: 'space-between',
+                  gap: 10,
                   fontSize: 13,
                   marginBottom: 6,
                   fontFamily: 'var(--font-mono)',
                 }}
               >
                 <span>{progress.detail}</span>
-                <span>{progress.percent}%</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span>{progress.percent}%</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      parseAbortRef.current?.abort();
+                      parseAbortRef.current = null;
+                      setProgress(null);
+                    }}
+                    style={{
+                      background: 'rgba(255,46,23,0.16)',
+                      border: '1px solid rgba(255,46,23,0.45)',
+                      color: '#FFD7D2',
+                      borderRadius: 999,
+                      padding: '2px 9px',
+                      fontSize: 11,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Отменить
+                  </button>
+                </div>
               </div>
               <div
                 style={{
@@ -1664,29 +1697,53 @@ export function SetupScreen({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={onProceedToCurate}
-              style={{
-                width: '100%',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 10,
-                background: '#CCFF00',
-                color: '#0C0C0F',
-                border: 'none',
-                borderRadius: 16,
-                padding: '16px 24px',
-                fontFamily: 'var(--font-display)',
-                fontWeight: 800,
-                fontSize: 16,
-                cursor: 'pointer',
-              }}
-            >
-              <Play size={18} fill="#0C0C0F" />
-              Запустить анализ и проверить моменты
-            </button>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                disabled={isAnalyzing}
+                onClick={onProceedToCurate}
+                style={{
+                  flex: '1 1 260px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 10,
+                  background: '#CCFF00',
+                  color: '#0C0C0F',
+                  border: 'none',
+                  borderRadius: 16,
+                  padding: '16px 24px',
+                  fontFamily: 'var(--font-display)',
+                  fontWeight: 800,
+                  fontSize: 16,
+                  cursor: isAnalyzing ? 'wait' : 'pointer',
+                  opacity: isAnalyzing ? 0.78 : 1,
+                }}
+              >
+                <Play size={18} fill="#0C0C0F" />
+                {isAnalyzing
+                  ? 'Анализируем переписку...'
+                  : 'Запустить анализ и проверить моменты'}
+              </button>
+              {isAnalyzing && onCancelAnalyze && (
+                <button
+                  type="button"
+                  onClick={onCancelAnalyze}
+                  style={{
+                    background: 'rgba(255,46,23,0.16)',
+                    border: '1px solid rgba(255,46,23,0.5)',
+                    color: '#FFD7D2',
+                    borderRadius: 16,
+                    padding: '16px 18px',
+                    fontWeight: 800,
+                    fontSize: 14,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Отменить
+                </button>
+              )}
+            </div>
           </div>
         )}
       </div>

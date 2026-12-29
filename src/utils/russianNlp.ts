@@ -30,6 +30,15 @@ const EN_STOPWORDS = new Set([
   'just', 'like', 'ok', 'okay', 'yes', 'no', 'lol', 'omg',
 ]);
 
+/** Collapse stretched letters (e.g. "рааааф" -> "раф") & stems to cluster meme variants */
+export function normalizeMemeToken(word: string): string {
+  const collapsed = word
+    .toLowerCase()
+    .replace(/ё/g, 'е')
+    .replace(/(.)\1+/g, '$1');
+  return stemRuWord(collapsed);
+}
+
 /** Lightweight Russian suffix stemmer for grouping inflected chat words */
 export function stemRuWord(word: string): string {
   if (word.length < 5 || !/[а-я]/i.test(word)) return word;

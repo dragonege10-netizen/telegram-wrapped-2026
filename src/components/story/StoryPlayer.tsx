@@ -35,6 +35,7 @@ import {
   createShortOrHashShareUrl,
   downloadStandaloneHtml,
   downloadWrappedBundleFile,
+  getSharePayloadSummary,
 } from '../../share/shareWrapped';
 
 interface StoryPlayerProps {
@@ -50,7 +51,9 @@ export function StoryPlayer({
   onChangePrivacyMode,
   onBackToCurator,
 }: StoryPlayerProps) {
-  const slides = useMemo(() => buildStorySlides(analytics), [analytics]);
+  const [storyMode, setStoryMode] = useState<'full' | 'short'>('full');
+  const slides = useMemo(() => buildStorySlides(analytics, storyMode), [analytics, storyMode]);
+  const shareSummary = useMemo(() => getSharePayloadSummary(analytics), [analytics]);
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -334,7 +337,35 @@ export function StoryPlayer({
             {isSharedView ? 'Свой чат' : 'Моменты'}
           </button>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            <button
+              type="button"
+              onClick={() => {
+                setStoryMode((m) => (m === 'full' ? 'short' : 'full'));
+                setIndex(0);
+              }}
+              title={
+                storyMode === 'full'
+                  ? 'Переключить на короткую версию (10–12 экранов)'
+                  : 'Вернуть полную историю'
+              }
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                background: storyMode === 'short' ? '#8B6EFF' : 'rgba(255,255,255,0.09)',
+                color: storyMode === 'short' ? '#FFFFFF' : '#F3F0E8',
+                border: '1px solid rgba(255,255,255,0.16)',
+                padding: '7px 9px',
+                borderRadius: 999,
+                fontSize: 11.5,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              {storyMode === 'short' ? `Блиц (${slides.length})` : `Блиц`}
+            </button>
+
             <button
               type="button"
               onClick={handleCyclePrivacy}
@@ -792,10 +823,51 @@ export function StoryPlayer({
                 </button>
               </div>
 
-              <p style={{ margin: '0 0 14px', fontSize: 13.5, lineHeight: 1.45, color: 'rgba(243,240,232,0.78)' }}>
-                Вся переписка остаётся у вас. Для друга упаковываются только готовые итоги и
-                утверждённые моменты:
+              <p style={{ margin: '0 0 10px', fontSize: 13.5, lineHeight: 1.45, color: 'rgba(243,240,232,0.78)' }}>
+                Вся переписка остаётся у вас. Перед отправкой проверьте, что попадёт в ссылку или файл:
               </p>
+
+              {/* Transparent Share Privacy & Payload Preview */}
+              <div
+                style={{
+                  background: 'rgba(255,255,255,0.04)',
+                  border: '1px solid rgba(255,255,255,0.12)',
+                  borderRadius: 12,
+                  padding: '10px 12px',
+                  fontSize: 12,
+                  lineHeight: 1.5,
+                  color: 'rgba(243,240,232,0.88)',
+                  marginBottom: 14,
+                  display: 'grid',
+                  gap: 3,
+                }}
+              >
+                <div>
+                  • Участники: <strong>{shareSummary.namesPreview}</strong>{' '}
+                  {shareSummary.hideNames ? '(имена скрыты)' : '(видимые имена)'}
+                </div>
+                <div>
+                  • Цитаты и моменты:{' '}
+                  <strong>
+                    {shareSummary.hideQuotes
+                      ? 'полностью вырезаны 🔒'
+                      : `${shareSummary.momentsCount} сцен (${shareSummary.quotesCount} реплик)`}
+                  </strong>
+                </div>
+                <div>
+                  • Фото:{' '}
+                  <strong>
+                    {shareSummary.photosCount > 0
+                      ? `${shareSummary.photosCount} шт. (только в .html / .tgwrapped)`
+                      : 'нет'}
+                  </strong>
+                </div>
+                {shareSummary.isLongUrl && (
+                  <div style={{ color: '#FFE600', marginTop: 3 }}>
+                    ⚠️ Ссылка получится длинной (~{Math.round(shareSummary.estimatedUrlLength / 1000)} КБ) — некоторые мессенджеры её обрезают. Надёжнее отправить открытку (.html) или файл .tgwrapped.
+                  </div>
+                )}
+              </div>
 
               {(window.location.hostname === '127.0.0.1' ||
                 window.location.hostname === 'localhost') && (

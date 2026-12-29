@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type {
   AnalysisConfig,
   ChatAnalyticsResult,
@@ -7,7 +7,7 @@ import type {
   ParsedChatResult,
   PrivacyMode,
 } from './types/wrapped';
-import { analyzeChat } from './analytics/metricsEngine';
+import { runAnalyzeInWorker } from './workers/analysisClient';
 import { SetupScreen } from './components/setup/SetupScreen';
 import { MomentCurator } from './components/setup/MomentCurator';
 import { StoryPlayer } from './components/story/StoryPlayer';
@@ -55,6 +55,8 @@ export function App() {
   );
   const [analytics, setAnalytics] = useState<ChatAnalyticsResult | null>(initialShared);
   const [isSharedView, setIsSharedView] = useState<boolean>(Boolean(initialShared));
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const analyzeAbortRef = useRef<AbortController | null>(null);
   const [loadingShared, setLoadingShared] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return Boolean(new URLSearchParams(window.location.search).get('s'));
@@ -102,16 +104,37 @@ export function App() {
     setStage('story');
   };
 
+  const handleCancelAnalyze = () => {
+    analyzeAbortRef.current?.abort();
+    analyzeAbortRef.current = null;
+    setIsAnalyzing(false);
+  };
+
   const handleProceedToCurate = async () => {
-    if (!parsedChat) return;
-    const result = analyzeChat(parsedChat, config);
-    const liveMedia = await extractLiveMediaHighlights(
-      parsedChat,
-      config,
-      result.peakDay.dateKey
-    );
-    setAnalytics({ ...result, liveMedia });
-    setStage('curate');
+    if (!parsedChat || isAnalyzing) return;
+    analyzeAbortRef.current?.abort();
+    const controller = new AbortController();
+    analyzeAbortRef.current = controller;
+    setIsAnalyzing(true);
+    try {
+      const result = await runAnalyzeInWorker(parsedChat, config, controller.signal);
+      if (controller.signal.aborted) return;
+      const liveMedia = await extractLiveMediaHighlights(
+        parsedChat,
+        config,
+        result.peakDay.dateKey
+      );
+      if (controller.signal.aborted) return;
+      setAnalytics({ ...result, liveMedia });
+      setStage('curate');
+    } catch {
+      // Cancelled or failed silently; UI stays on setup
+    } finally {
+      if (analyzeAbortRef.current === controller) {
+        analyzeAbortRef.current = null;
+      }
+      setIsAnalyzing(false);
+    }
   };
 
   const handleUpdateLiveMedia = (nextMedia: ChatAnalyticsResult['liveMedia']) => {
@@ -267,6 +290,8 @@ export function App() {
     <SetupScreen
       parsedChat={parsedChat}
       config={config}
+      isAnalyzing={isAnalyzing}
+      onCancelAnalyze={handleCancelAnalyze}
       onParsed={handleParsed}
       onLoadedBundle={handleLoadedBundle}
       onUpdateConfig={setConfig}

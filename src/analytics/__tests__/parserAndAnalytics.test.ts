@@ -7,6 +7,7 @@ import { isLoveOrWarmMessage, stemRuWord } from '../../utils/russianNlp';
 import {
   decodeWrappedFromShareHash,
   encodeWrappedToShareUrl,
+  sanitizeAnalyticsForPrivacy,
 } from '../../share/shareWrapped';
 import { buildStorySlides } from '../../story/buildStorySlides';
 
@@ -177,5 +178,67 @@ describe('Telegram parser and analytics engine', () => {
     expect(isLoveOrWarmMessage('Обожаю тебя').isExplicitLove).toBe(true);
     expect(isLoveOrWarmMessage('Люблю пиццу и кофе').isExplicitLove).toBe(false);
     expect(isLoveOrWarmMessage('Не люблю понедельники').isExplicitLove).toBe(false);
+  });
+
+  it('sanitizes quotes and names in share payload according to privacyMode', async () => {
+    const raw = buildDemoTelegramExport();
+    const parsed = await normalizeRawTelegramExport(raw, 'Europe/Moscow', 'demo');
+    const result = analyzeChat(parsed, {
+      personAId: parsed.participants[0].id,
+      personBId: parsed.participants[1].id,
+      personAName: 'Данил',
+      personBName: 'Никита',
+      startDate: '2026-01-01',
+      endDate: '2026-12-31',
+      timezone: 'Europe/Moscow',
+      privacyMode: 'stats-only',
+    });
+
+    const sanitized = sanitizeAnalyticsForPrivacy(result);
+    expect(sanitized.curatedMoments.length).toBe(0);
+    expect(sanitized.personA.shortName).toBe('Участник 1');
+    expect(sanitized.personB.shortName).toBe('Участник 2');
+    expect(sanitized.longestMessage?.excerpt).toContain('скрыт');
+
+    const shareUrl = encodeWrappedToShareUrl(result, 'https://example.com/');
+    const hash = shareUrl.slice(shareUrl.indexOf('#w='));
+    const decoded = decodeWrappedFromShareHash(hash);
+    expect(decoded).not.toBeNull();
+    expect(decoded?.curatedMoments.length).toBe(0);
+    expect(decoded?.personA.name).toBe('Участник 1');
+  });
+
+  it('auto-detects work relationship mode and supports short story deck', async () => {
+    const workMessages = Array.from({ length: 30 }).map((_, i) => ({
+      id: i + 1,
+      type: 'message',
+      date: `2026-03-${String((i % 20) + 1).padStart(2, '0')}T11:00:00`,
+      date_unixtime: String(Math.floor(Date.parse('2026-03-01T11:00:00Z') / 1000) + i * 3600),
+      from: i % 2 === 0 ? 'Данил' : 'Никита',
+      from_id: i % 2 === 0 ? 'user1' : 'user2',
+      text: i % 2 === 0 ? 'Созвон по проекту и дедлайн релиза сегодня?' : 'Да, по задаче отчёт и макет готовы для клиента.',
+    }));
+    const parsed = await normalizeRawTelegramExport(
+      { name: 'WorkChat', type: 'personal_chat', id: 99, messages: workMessages },
+      'Europe/Moscow',
+      'json'
+    );
+    const result = analyzeChat(parsed, {
+      personAId: 'user1',
+      personBId: 'user2',
+      personAName: 'Данил',
+      personBName: 'Никита',
+      startDate: '2026-01-01',
+      endDate: '2026-12-31',
+      timezone: 'Europe/Moscow',
+      privacyMode: 'full',
+      relationshipMode: 'auto',
+    });
+
+    expect(result.resolvedRelationshipMode).toBe('work');
+    const shortSlides = buildStorySlides(result, 'short');
+    const fullSlides = buildStorySlides(result, 'full');
+    expect(shortSlides.length).toBeLessThan(fullSlides.length);
+    expect(shortSlides.length).toBeGreaterThanOrEqual(7);
   });
 });

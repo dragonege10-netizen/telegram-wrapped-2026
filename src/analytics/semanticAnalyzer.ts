@@ -20,6 +20,7 @@ import {
   isLoveOrWarmMessage,
   isStopword,
   matchTopics,
+  normalizeMemeToken,
   TOPIC_DEFINITIONS,
   tokenizeWords,
 } from '../utils/russianNlp';
@@ -120,55 +121,97 @@ export function runSemanticAndHumorAnalysis(params: {
   const msgById = new Map<number, NormalizedMessage>();
   for (const m of messages) msgById.set(m.id, m);
 
-  // 1. Shared catchphrases / inside jokes (2-grams or 3-grams used by BOTH across >= 3 days)
+  // 1. Shared catchphrases / inside jokes using TF-IDF specificity & elongated/variant clustering
   interface PhraseBucket {
-    phrase: string;
+    key: string;
+    surfaceCounts: Map<string, number>;
     countA: number;
     countB: number;
     days: Set<string>;
+    months: Map<string, number>;
+    normTokens: [string, string];
     sample?: NormalizedMessage;
   }
   const phraseBuckets = new Map<string, PhraseBucket>();
-  const singleSignatureBuckets = new Map<string, PhraseBucket>();
+  const singleSignatureBuckets = new Map<string, Omit<PhraseBucket, 'normTokens'>>();
+  const tokenDocFreq = new Map<string, number>();
+  let totalCleanTextMsgs = 0;
 
   for (const m of messages) {
     if (m.forwardedFrom) continue;
     if (!isCleanReadableMessage(m) || m.text.length > 220) continue;
+    totalCleanTextMsgs++;
     const words = tokenizeWords(m.text);
     const seenInMsg = new Set<string>();
+    const seenDocTokens = new Set<string>();
+
+    for (const rawW of words) {
+      const nk = normalizeMemeToken(rawW);
+      if (nk && !seenDocTokens.has(nk)) {
+        seenDocTokens.add(nk);
+        tokenDocFreq.set(nk, (tokenDocFreq.get(nk) || 0) + 1);
+      }
+    }
 
     for (let i = 0; i < words.length; i++) {
       const w = words[i];
-      if (!isStopword(w) && w.length >= 4 && !seenInMsg.has(`1:${w}`)) {
-        seenInMsg.add(`1:${w}`);
-        let b = singleSignatureBuckets.get(w);
+      const nw = normalizeMemeToken(w);
+      if (!isStopword(w) && w.length >= 4 && nw.length >= 3 && !seenInMsg.has(`1:${nw}`)) {
+        seenInMsg.add(`1:${nw}`);
+        let b = singleSignatureBuckets.get(nw);
         if (!b) {
-          b = { phrase: w, countA: 0, countB: 0, days: new Set(), sample: m };
-          singleSignatureBuckets.set(w, b);
+          b = {
+            key: nw,
+            surfaceCounts: new Map(),
+            countA: 0,
+            countB: 0,
+            days: new Set(),
+            months: new Map(),
+            sample: m,
+          };
+          singleSignatureBuckets.set(nw, b);
         }
+        b.surfaceCounts.set(w, (b.surfaceCounts.get(w) || 0) + 1);
         if (m.authorId === personA.id) b.countA += 1;
         else if (m.authorId === personB.id) b.countB += 1;
         b.days.add(m.dateKey);
+        b.months.set(m.monthKey, (b.months.get(m.monthKey) || 0) + 1);
       }
 
       if (i + 1 < words.length) {
         const w2 = words[i + 1];
         if (isStopword(w) && isStopword(w2)) continue;
         if (w.length < 2 || w2.length < 2) continue;
-        const bi = `${w} ${w2}`;
-        if (!seenInMsg.has(`2:${bi}`)) {
-          seenInMsg.add(`2:${bi}`);
-          let b = phraseBuckets.get(bi);
+        const nw2 = normalizeMemeToken(w2);
+        if (!nw || !nw2) continue;
+        const key = `${nw} ${nw2}`;
+        const surface = `${w} ${w2}`;
+        if (!seenInMsg.has(`2:${key}`)) {
+          seenInMsg.add(`2:${key}`);
+          let b = phraseBuckets.get(key);
           if (!b) {
-            b = { phrase: bi, countA: 0, countB: 0, days: new Set(), sample: m };
-            phraseBuckets.set(bi, b);
+            b = {
+              key,
+              surfaceCounts: new Map(),
+              countA: 0,
+              countB: 0,
+              days: new Set(),
+              months: new Map(),
+              normTokens: [nw, nw2],
+              sample: m,
+            };
+            phraseBuckets.set(key, b);
           }
+          b.surfaceCounts.set(surface, (b.surfaceCounts.get(surface) || 0) + 1);
           if (m.authorId === personA.id) b.countA += 1;
           else if (m.authorId === personB.id) b.countB += 1;
           b.days.add(m.dateKey);
+          b.months.set(m.monthKey, (b.months.get(m.monthKey) || 0) + 1);
           if (
             b.sample &&
-            (m.text.length < 110 && m.text.length > 15 && b.sample.text.length > 110)
+            m.text.length < 110 &&
+            m.text.length > 15 &&
+            b.sample.text.length > 110
           ) {
             b.sample = m;
           }
@@ -177,31 +220,62 @@ export function runSemanticAndHumorAnalysis(params: {
     }
   }
 
+  const pickBestSurface = (surfaceCounts: Map<string, number>, fallback: string): string => {
+    let best = fallback;
+    let bestCount = -1;
+    for (const [s, cnt] of surfaceCounts.entries()) {
+      if (cnt > bestCount) {
+        bestCount = cnt;
+        best = s;
+      }
+    }
+    return best;
+  };
+
+  const scorePhraseBucket = (b: PhraseBucket): number => {
+    const total = b.countA + b.countB;
+    const balance = 1 + Math.min(b.countA, b.countB) / Math.max(b.countA, b.countB);
+    const dfMin = Math.max(
+      2,
+      Math.min(
+        tokenDocFreq.get(b.normTokens[0]) || total,
+        tokenDocFreq.get(b.normTokens[1]) || total
+      )
+    );
+    // TF-IDF specificity boost: rarer signature words outrank generic filler bigrams
+    const idf = Math.log(1 + Math.max(10, totalCleanTextMsgs) / dfMin);
+    const peakMonthHits = Math.max(...Array.from(b.months.values()), 1);
+    const burstRatio = 1 + Math.min(0.6, peakMonthHits / Math.max(1, total));
+    return total * Math.min(b.days.size, 15) * balance * Math.max(0.8, idf) * burstRatio;
+  };
+
   const rawCatchphrases = Array.from(phraseBuckets.values())
     .filter((b) => {
       const total = b.countA + b.countB;
       return total >= 5 && b.countA >= 2 && b.countB >= 2 && b.days.size >= 3;
     })
-    .sort((a, b) => {
-      const scoreA = (a.countA + a.countB) * Math.min(a.days.size, 15);
-      const scoreB = (b.countA + b.countB) * Math.min(b.days.size, 15);
-      return scoreB - scoreA;
-    });
+    .map((b) => ({
+      bucket: b,
+      displayPhrase: pickBestSurface(b.surfaceCounts, b.key),
+      tfidfScore: scorePhraseBucket(b),
+    }))
+    .sort((a, b) => b.tfidfScore - a.tfidfScore);
 
   // Deduplicate overlapping bigrams and duplicate sample message IDs
   const sharedCatchphrases: SemanticAnalysisOutput['sharedCatchphrases'] = [];
   const usedPhraseTokens = new Set<string>();
   const usedPhraseMsgIds = new Set<number>();
-  for (const b of rawCatchphrases) {
+  for (const item of rawCatchphrases) {
     if (sharedCatchphrases.length >= 8) break;
-    const [w1, w2] = b.phrase.split(' ');
+    const b = item.bucket;
+    const [w1, w2] = b.normTokens;
     if (usedPhraseTokens.has(w1) && usedPhraseTokens.has(w2)) continue;
     if (b.sample && usedPhraseMsgIds.has(b.sample.id) && rawCatchphrases.length > 6) continue;
     usedPhraseTokens.add(w1);
     usedPhraseTokens.add(w2);
     if (b.sample) usedPhraseMsgIds.add(b.sample.id);
     sharedCatchphrases.push({
-      phrase: b.phrase,
+      phrase: item.displayPhrase,
       totalCount: b.countA + b.countB,
       personACount: b.countA,
       personBCount: b.countB,
@@ -293,15 +367,29 @@ export function runSemanticAndHumorAnalysis(params: {
     });
   }
 
-  // 3. Mine Funny Dialogues (windows ending in laughter + reply exchanges + high energy)
-  interface CandidateWindow {
-    startIdx: number;
-    endIdx: number;
+  // 3. Mine Funny Dialogues via replyToId thread reconstruction + laughter bursts
+  interface CandidateThread {
+    msgs: NormalizedMessage[];
     score: number;
     reason: string;
+    hasReplyChain: boolean;
   }
 
-  const dialogueCandidates: CandidateWindow[] = [];
+  const collectReplyAncestors = (leaf: NormalizedMessage, maxHops = 3): NormalizedMessage[] => {
+    const chain: NormalizedMessage[] = [leaf];
+    const seenIds = new Set<number>([leaf.id]);
+    let cursor: NormalizedMessage | undefined = leaf;
+    for (let hop = 0; hop < maxHops && cursor?.replyToId; hop++) {
+      const parent = msgById.get(cursor.replyToId);
+      if (!parent || seenIds.has(parent.id) || !isCleanReadableMessage(parent)) break;
+      seenIds.add(parent.id);
+      chain.unshift(parent);
+      cursor = parent;
+    }
+    return chain;
+  };
+
+  const dialogueCandidates: CandidateThread[] = [];
 
   for (let i = 1; i < messages.length; i++) {
     const m = messages[i];
@@ -309,31 +397,52 @@ export function runSemanticAndHumorAnalysis(params: {
     const laugh = isLaughterMessage(m.text, m.reactions);
     if (!laugh.isLaugh) continue;
 
-    // Look back up to 4 messages within 5 minutes
-    let start = i;
-    while (
-      start > 0 &&
-      i - start < 4 &&
-      m.timestampMs - messages[start - 1].timestampMs <= 5 * 60 * 1000
-    ) {
-      start--;
+    // Combine explicit reply chain ancestors (if present) with short recent window context
+    const prevClean = isCleanReadableMessage(messages[i - 1]) ? messages[i - 1] : null;
+    const replySeed = m.replyToId ? m : prevClean?.replyToId ? prevClean : null;
+    const replyChain = replySeed ? collectReplyAncestors(replySeed, 3) : [];
+    const hasReplyChain = replyChain.length >= 2;
+
+    let windowMsgs: NormalizedMessage[];
+    if (hasReplyChain) {
+      const merged = [...replyChain];
+      if (!merged.some((x) => x.id === m.id) && isCleanReadableMessage(m)) {
+        merged.push(m);
+      }
+      windowMsgs = merged;
+    } else {
+      let start = i;
+      while (
+        start > 0 &&
+        i - start < 4 &&
+        m.timestampMs - messages[start - 1].timestampMs <= 5 * 60 * 1000
+      ) {
+        start--;
+      }
+      windowMsgs = messages.slice(start, i + 1).filter(isCleanReadableMessage);
     }
 
-    const windowMsgs = messages.slice(start, i + 1);
     const authors = new Set(windowMsgs.map((x) => x.authorId));
-    const readableCount = windowMsgs.filter(isCleanReadableMessage).length;
-    if (authors.size < 2 || readableCount < 2) continue;
+    if (authors.size < 2 || windowMsgs.length < 2) continue;
 
     let score = 0;
-    // Bonus for intense laughter
+    const reasons: string[] = [];
     const laughTextLen = m.text.length;
-    if (/(ахах|хпхп|пхах|ору|ржу)/i.test(m.text)) score += 18;
+    if (/(ахах|хпхп|пхах|ору|ржу)/i.test(m.text)) {
+      score += 18;
+      reasons.push('всплеск смеха');
+    }
     if (laughTextLen >= 6 && laughTextLen <= 40) score += 10;
-    if (m.reactions.length > 0) score += 12;
-    if (windowMsgs.some((x) => x.replyToId)) score += 10;
+    if (m.reactions.length > 0 || windowMsgs.some((x) => x.reactions.length > 0)) {
+      score += 12;
+      reasons.push('реакции');
+    }
+    if (hasReplyChain || windowMsgs.some((x) => x.replyToId)) {
+      score += 14;
+      reasons.push('цепочка «Ответить»');
+    }
     if (windowMsgs.some((x) => x.text.includes('?'))) score += 7;
     if (windowMsgs.some((x) => /[А-ЯA-Z]{4,}/.test(x.text))) score += 8;
-    // Prefer concise punchy lines (12-110 chars)
     const setupText = windowMsgs
       .slice(0, -1)
       .map((x) => x.text)
@@ -342,10 +451,13 @@ export function runSemanticAndHumorAnalysis(params: {
     if (windowMsgs.some((x) => x.hour >= 22 || x.hour <= 4)) score += 6;
 
     dialogueCandidates.push({
-      startIdx: start,
-      endIdx: i,
+      msgs: windowMsgs.slice(-4),
       score,
-      reason: 'Диалог, который закончился смехом',
+      hasReplyChain,
+      reason:
+        reasons.length > 0
+          ? `Найдено по: ${reasons.slice(0, 2).join(' + ')}`
+          : 'Найдено по реакции смеха в диалоге',
     });
   }
 
@@ -353,9 +465,11 @@ export function runSemanticAndHumorAnalysis(params: {
   let dialogueAdded = 0;
   for (const cand of dialogueCandidates) {
     if (dialogueAdded >= 6) break;
-    const slice = messages.slice(cand.startIdx, cand.endIdx + 1).filter(isCleanReadableMessage);
+    const slice = cand.msgs;
     if (slice.length < 2) continue;
-    if (slice.some((x) => usedMsgIds.has(x.id))) continue;
+    // Skip candidates overlapping >50% with already picked scenes
+    const overlapCount = slice.filter((x) => usedMsgIds.has(x.id)).length;
+    if (overlapCount > 0) continue;
 
     // Avoid clustering from the exact same day
     const sameDayCount = moments.filter(
@@ -369,10 +483,10 @@ export function runSemanticAndHumorAnalysis(params: {
       id: `dialogue-${slice[0].id}`,
       category: 'dialogue',
       title: `Смешной диалог #${dialogueAdded}`,
-      subtitle: 'Взрыв смеха в моменте',
+      subtitle: cand.hasReplyChain ? 'Точная связка «сетап → панчлайн»' : 'Взрыв смеха в моменте',
       dateLabel: formatDateKeyShortRu(slice[0].dateKey),
-      lines: slice.slice(-4).map((x) => toQuoteLine(x, nameMap)),
-      contextNote: `${slice[0].timeLabel} · Найдено по реакции смеха в диалоге`,
+      lines: slice.map((x) => toQuoteLine(x, nameMap)),
+      contextNote: `${slice[0].timeLabel} · ${cand.reason}`,
       score: cand.score,
       approved: true,
     });

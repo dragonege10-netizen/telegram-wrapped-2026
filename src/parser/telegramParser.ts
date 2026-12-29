@@ -184,6 +184,77 @@ function guessMimeFromPath(p: string): string {
   return 'application/octet-stream';
 }
 
+function createZipMediaResolver(
+  source: File | Uint8Array
+): (relativePath: string) => Promise<Blob | null> {
+  let cachedIndexPromise: Promise<Map<string, Uint8Array>> | null = null;
+  let cachedBuffer: Uint8Array | null =
+    source instanceof Uint8Array ? source : null;
+
+  const ensureIndex = (): Promise<Map<string, Uint8Array>> => {
+    if (cachedIndexPromise) return cachedIndexPromise;
+    cachedIndexPromise = (async () => {
+      const buf =
+        cachedBuffer || new Uint8Array(await (source as File).arrayBuffer());
+      // Decompress candidate media files in ONE pass (skipping huge videos > 25MB and text files)
+      const matched = unzipSync(buf, {
+        filter: (f) => {
+          if (f.name.startsWith('__MACOSX/')) return false;
+          const lower = f.name.toLowerCase();
+          if (
+            lower.endsWith('/') ||
+            lower.endsWith('.json') ||
+            lower.endsWith('.html') ||
+            lower.endsWith('.css') ||
+            lower.endsWith('.js')
+          ) {
+            return false;
+          }
+          return (f.originalSize || 0) <= 25 * 1024 * 1024;
+        },
+      });
+      const map = new Map<string, Uint8Array>();
+      for (const [name, bytes] of Object.entries(matched)) {
+        map.set(normalizeMediaKey(name), bytes);
+      }
+      cachedBuffer = null; // Allow raw ZIP buffer GC once indexed
+      return map;
+    })();
+    return cachedIndexPromise;
+  };
+
+  return async (relativePath: string) => {
+    const map = await ensureIndex();
+    const bytes = map.get(normalizeMediaKey(relativePath));
+    if (!bytes) return null;
+    const copy = new Uint8Array(bytes.byteLength);
+    copy.set(bytes);
+    return new Blob([copy.buffer], { type: guessMimeFromPath(relativePath) });
+  };
+}
+
+export function createLocalMediaResolver(
+  files: FileList | File[]
+): ((relativePath: string) => Promise<Blob | null>) | undefined {
+  const fileArr = Array.from(files);
+  const zipFile = fileArr.find((f) => f.name.toLowerCase().endsWith('.zip'));
+  if (zipFile) {
+    return createZipMediaResolver(zipFile);
+  }
+  if (fileArr.length > 1) {
+    const folderMap = new Map<string, File>();
+    for (const f of fileArr) {
+      const rel = (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name;
+      folderMap.set(normalizeMediaKey(rel), f);
+    }
+    if (folderMap.size > 1) {
+      return async (relativePath: string) =>
+        folderMap.get(normalizeMediaKey(relativePath)) || null;
+    }
+  }
+  return undefined;
+}
+
 export async function parseTelegramFileInput(
   files: FileList | File[],
   timezone: string,
@@ -243,18 +314,7 @@ export async function parseTelegramFileInput(
 
     jsonString = strFromU8(entries[targetName]);
     hasMediaFiles = true;
-    resolveMediaBlob = async (relativePath: string) => {
-      const targetKey = normalizeMediaKey(relativePath);
-      const matched = unzipSync(buffer, {
-        filter: (f) => !f.name.startsWith('__MACOSX/') && normalizeMediaKey(f.name) === targetKey,
-      });
-      const firstKey = Object.keys(matched)[0];
-      if (!firstKey) return null;
-      const bytes = matched[firstKey];
-      const copy = new Uint8Array(bytes.byteLength);
-      copy.set(bytes);
-      return new Blob([copy.buffer], { type: guessMimeFromPath(relativePath) });
-    };
+    resolveMediaBlob = createZipMediaResolver(buffer);
   } else if (jsonFile) {
     sourceKind = fileArr.length > 1 ? 'folder' : 'json';
     onProgress?.({

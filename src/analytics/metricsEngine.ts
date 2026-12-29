@@ -22,6 +22,7 @@ import {
   isLaughterMessage,
   isLoveOrWarmMessage,
   isStopword,
+  matchTopics,
   normalizeEmoji,
   stemRuWord,
   tokenizeWords,
@@ -152,6 +153,7 @@ export function analyzeChat(
   let totalVoiceAndCirclesSeconds = 0;
   let totalLaughterMessages = 0;
   let totalLoveMessages = 0;
+  let workTopicMsgs = 0;
   let longestMsg: {
     authorId: string;
     authorName: string;
@@ -267,6 +269,9 @@ export function analyzeChat(
     if (love.isExplicitLove) {
       pStats.loveCount += 1;
       totalLoveMessages += 1;
+    }
+    if (matchTopics(m.text).includes('work_study')) {
+      workTopicMsgs += 1;
     }
 
     // Night hours (00:00 - 05:59)
@@ -555,11 +560,17 @@ export function analyzeChat(
     (statsA.topAddresses.find((a) => a.term.includes('котик'))?.count || 0) +
     (statsB.topAddresses.find((a) => a.term.includes('котик'))?.count || 0);
   const requestedRel = config.relationshipMode || 'auto';
+  const workShare = workTopicMsgs / Math.max(1, filtered.length);
   const resolvedRelationshipMode: 'couple' | 'friends' | 'work' =
     requestedRel === 'auto'
       ? totalLoveMessages >= 5 || romanticAddrCount >= 5
         ? 'couple'
-        : 'friends'
+        : workTopicMsgs >= Math.max(8, Math.round(filtered.length * 0.08)) &&
+            totalLoveMessages <= 1
+          ? 'work'
+          : workShare >= 0.14 && totalLoveMessages <= 1
+            ? 'work'
+            : 'friends'
       : requestedRel;
 
   const semantic = runSemanticAndHumorAnalysis({

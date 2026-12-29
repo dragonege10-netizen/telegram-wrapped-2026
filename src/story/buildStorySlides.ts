@@ -1,6 +1,24 @@
 import type { ChatAnalyticsResult, StorySlideDescriptor } from '../types/wrapped';
 
-export function buildStorySlides(analytics: ChatAnalyticsResult): StorySlideDescriptor[] {
+const SHORT_MODE_KINDS = new Set<StorySlideDescriptor['kind']>([
+  'cover',
+  'one-number',
+  'who-talks-more',
+  'peak-day',
+  'night-talks',
+  'photo-gallery',
+  'phrase-of-year',
+  'funny-dialogues',
+  'warm-moments',
+  'nominations',
+  'finale',
+  'summary-poster',
+]);
+
+export function buildStorySlides(
+  analytics: ChatAnalyticsResult,
+  mode: 'full' | 'short' = 'full'
+): StorySlideDescriptor[] {
   const approvedMoments = analytics.curatedMoments.filter((m) => m.approved);
   const funnyMoments = approvedMoments.filter(
     (m) => m.category === 'dialogue' || m.category === 'unexpected'
@@ -351,6 +369,16 @@ export function buildStorySlides(analytics: ChatAnalyticsResult): StorySlideDesc
       accent: '#1E3BFF',
     }
   );
+
+  if (mode === 'short') {
+    const seenKinds = new Set<StorySlideDescriptor['kind']>();
+    return slides.filter((s) => {
+      if (!SHORT_MODE_KINDS.has(s.kind)) return false;
+      if (seenKinds.has(s.kind)) return false;
+      seenKinds.add(s.kind);
+      return true;
+    });
+  }
 
   return slides;
 }

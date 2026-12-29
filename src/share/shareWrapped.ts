@@ -1,7 +1,220 @@
 import { strFromU8, strToU8, unzlibSync, zlibSync } from 'fflate';
-import type { ChatAnalyticsResult } from '../types/wrapped';
+import type { ChatAnalyticsResult, QuoteLine } from '../types/wrapped';
+import { getFirstWordName, getSafePersonName } from '../utils/formatters';
 
 const HASH_PREFIX = '#w=';
+
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Enforces strict privacy guarantees on an analytics payload before leaving the browser
+ * (via #w= link, .tgwrapped file, or standalone .html card).
+ */
+export function sanitizeAnalyticsForPrivacy(
+  analytics: ChatAnalyticsResult
+): ChatAnalyticsResult {
+  const mode = analytics.config.privacyMode;
+  const hideNames = mode === 'anonymous' || mode === 'stats-only';
+  const hideQuotes = mode === 'no-quotes' || mode === 'stats-only';
+
+  if (!hideNames && !hideQuotes) {
+    return analytics;
+  }
+
+  const origShortA = analytics.personA.shortName;
+  const origShortB = analytics.personB.shortName;
+  const safeNameA = hideNames
+    ? getSafePersonName(analytics.config.personAName, 'A', mode)
+    : analytics.personA.name;
+  const safeNameB = hideNames
+    ? getSafePersonName(analytics.config.personBName, 'B', mode)
+    : analytics.personB.name;
+  const safeShortA = hideNames ? getFirstWordName(safeNameA) : origShortA;
+  const safeShortB = hideNames ? getFirstWordName(safeNameB) : origShortB;
+
+  const replaceNamesInText = (text: string): string => {
+    if (!hideNames || !text) return text;
+    let out = text;
+    if (origShortA && origShortA.length >= 2) {
+      out = out.replace(new RegExp(escapeRegExp(origShortA), 'g'), safeShortA);
+    }
+    if (origShortB && origShortB.length >= 2) {
+      out = out.replace(new RegExp(escapeRegExp(origShortB), 'g'), safeShortB);
+    }
+    return out;
+  };
+
+  const mapAuthor = (id: string, fallback: string) => {
+    if (!hideNames) return fallback;
+    if (id === analytics.personA.id) return safeShortA;
+    if (id === analytics.personB.id) return safeShortB;
+    return 'Участник';
+  };
+
+  const sanitizeQuote = (q: QuoteLine | undefined): QuoteLine | undefined => {
+    if (!q || hideQuotes) return undefined;
+    return {
+      ...q,
+      authorName: mapAuthor(q.authorId, q.authorName),
+    };
+  };
+
+  return {
+    ...analytics,
+    config: {
+      ...analytics.config,
+      personAName: safeNameA,
+      personBName: safeNameB,
+    },
+    personA: {
+      ...analytics.personA,
+      name: safeNameA,
+      shortName: safeShortA,
+    },
+    personB: {
+      ...analytics.personB,
+      name: safeNameB,
+      shortName: safeShortB,
+    },
+    peakDay: {
+      ...analytics.peakDay,
+      highlightQuote: sanitizeQuote(analytics.peakDay.highlightQuote),
+    },
+    nightTalks: {
+      ...analytics.nightTalks,
+      nightInitiatorName:
+        analytics.personA.nightMessages >= analytics.personB.nightMessages
+          ? safeShortA
+          : safeShortB,
+      latestQuote: sanitizeQuote(analytics.nightTalks.latestQuote),
+    },
+    longestMessage: analytics.longestMessage
+      ? {
+          ...analytics.longestMessage,
+          authorName: mapAuthor(
+            analytics.longestMessage.authorId,
+            analytics.longestMessage.authorName
+          ),
+          excerpt: hideQuotes
+            ? '[Текст скрыт настройкой приватности]'
+            : analytics.longestMessage.excerpt,
+        }
+      : null,
+    sharedCatchphrases: analytics.sharedCatchphrases.map((cp) => ({
+      ...cp,
+      phrase: hideQuotes ? '[Фраза скрыта]' : cp.phrase,
+      sampleQuote: sanitizeQuote(cp.sampleQuote),
+    })),
+    phraseOfTheYear: analytics.phraseOfTheYear
+      ? {
+          ...analytics.phraseOfTheYear,
+          phrase: hideQuotes ? 'Секретный код года' : analytics.phraseOfTheYear.phrase,
+          explanation: hideQuotes
+            ? 'Устойчивое выражение года скрыто настройкой приватности.'
+            : replaceNamesInText(analytics.phraseOfTheYear.explanation),
+          sampleQuote: sanitizeQuote(analytics.phraseOfTheYear.sampleQuote),
+        }
+      : null,
+    mainMemeOfTheYear: analytics.mainMemeOfTheYear
+      ? {
+          ...analytics.mainMemeOfTheYear,
+          title: hideQuotes ? 'Локальный мем года 🔒' : analytics.mainMemeOfTheYear.title,
+          explanation: hideQuotes
+            ? 'Детали мема скрыты настройкой приватности.'
+            : replaceNamesInText(analytics.mainMemeOfTheYear.explanation),
+          quote: sanitizeQuote(analytics.mainMemeOfTheYear.quote),
+        }
+      : null,
+    curatedMoments: hideQuotes
+      ? []
+      : analytics.curatedMoments.map((m) => ({
+          ...m,
+          contextNote: replaceNamesInText(m.contextNote),
+          lines: m.lines.map((l) => ({
+            ...l,
+            authorName: mapAuthor(l.authorId, l.authorName),
+          })),
+        })),
+    topics: analytics.topics.map((t) => ({
+      ...t,
+      sampleQuote: sanitizeQuote(t.sampleQuote),
+    })),
+    contrasts: analytics.contrasts.map((c) => ({
+      ...c,
+      personALabel: replaceNamesInText(c.personALabel),
+      personBLabel: replaceNamesInText(c.personBLabel),
+      detail: replaceNamesInText(c.detail),
+    })),
+    nominations: analytics.nominations.map((n) => ({
+      ...n,
+      winnerName: mapAuthor(n.winnerId, n.winnerName),
+      reason: replaceNamesInText(n.reason),
+    })),
+    funFacts: analytics.funFacts.map((f) => ({
+      ...f,
+      headline: replaceNamesInText(f.headline),
+      detail: replaceNamesInText(f.detail),
+    })),
+    liveMedia:
+      hideQuotes || !analytics.liveMedia
+        ? undefined
+        : {
+            ...analytics.liveMedia,
+            photos: analytics.liveMedia.photos.map((p) => ({
+              ...p,
+              authorName: mapAuthor(p.authorId, p.authorName),
+              caption: p.caption ? replaceNamesInText(p.caption) : undefined,
+            })),
+            circles: analytics.liveMedia.circles.map((c) => ({
+              ...c,
+              authorName: mapAuthor(c.authorId, c.authorName),
+            })),
+            voices: analytics.liveMedia.voices.map((v) => ({
+              ...v,
+              authorName: mapAuthor(v.authorId, v.authorName),
+            })),
+          },
+  };
+}
+
+export interface SharePayloadSummary {
+  hideNames: boolean;
+  hideQuotes: boolean;
+  namesPreview: string;
+  momentsCount: number;
+  quotesCount: number;
+  photosCount: number;
+  estimatedUrlLength: number;
+  isLongUrl: boolean;
+}
+
+export function getSharePayloadSummary(
+  analytics: ChatAnalyticsResult
+): SharePayloadSummary {
+  const sanitized = sanitizeAnalyticsForPrivacy(analytics);
+  const approvedMoments = sanitized.curatedMoments.filter((m) => m.approved).slice(0, 12);
+  const quotesCount = approvedMoments.reduce((s, m) => s + m.lines.length, 0);
+  const photosCount = sanitized.liveMedia?.enabled
+    ? sanitized.liveMedia.photos.filter((p) => p.selected !== false).slice(0, 6).length
+    : 0;
+  const hashUrl = encodeWrappedToShareUrl(sanitized, 'https://example.com/');
+  return {
+    hideNames:
+      sanitized.config.privacyMode === 'anonymous' ||
+      sanitized.config.privacyMode === 'stats-only',
+    hideQuotes:
+      sanitized.config.privacyMode === 'no-quotes' ||
+      sanitized.config.privacyMode === 'stats-only',
+    namesPreview: `${sanitized.personA.shortName} × ${sanitized.personB.shortName}`,
+    momentsCount: approvedMoments.length,
+    quotesCount,
+    photosCount,
+    estimatedUrlLength: hashUrl.length,
+    isLongUrl: hashUrl.length > 6000,
+  };
+}
 
 function toBase64Url(bytes: Uint8Array): string {
   let binary = '';
@@ -24,11 +237,12 @@ function fromBase64Url(b64url: string): Uint8Array {
   return bytes;
 }
 
-/** Trim heavy non-approved moments and strip ephemeral blob URLs for sharing */
+/** Sanitize per privacyMode, trim heavy non-approved moments, and strip ephemeral blob URLs */
 function compactAnalyticsForShare(
-  analytics: ChatAnalyticsResult,
+  rawAnalytics: ChatAnalyticsResult,
   includeImages: boolean
 ): ChatAnalyticsResult {
+  const analytics = sanitizeAnalyticsForPrivacy(rawAnalytics);
   const safeMedia =
     includeImages && analytics.liveMedia && analytics.liveMedia.enabled
       ? {

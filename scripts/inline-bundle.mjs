@@ -18,7 +18,7 @@ html = html.replace(/<link[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*/gi, '
 
 // Tighten CSP for standalone offline HTML so zero outbound connections are possible even in DevTools
 const OFFLINE_CSP =
-  "default-src 'self' data: blob: 'unsafe-inline'; connect-src 'none'; font-src 'self' data:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; script-src 'self' 'unsafe-inline';";
+  "default-src 'self' data: blob: 'unsafe-inline'; connect-src 'none'; font-src 'self' data:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; script-src 'self' 'unsafe-inline' blob:; worker-src 'self' blob: data:;";
 html = html.replace(
   /<meta\s+http-equiv="Content-Security-Policy"[^>]*>/i,
   `<meta http-equiv="Content-Security-Policy" content="${OFFLINE_CSP}" />`
