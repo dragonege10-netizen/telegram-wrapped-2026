@@ -71,20 +71,27 @@ export async function createShortOrHashShareUrl(
     baseUrl || `${window.location.origin}${window.location.pathname}`;
   const cleanBase = originAndPath.endsWith('/') ? originAndPath : `${originAndPath}/`;
 
-  try {
-    const resp = await fetch('/api/share', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(compactWithMedia),
-    });
-    if (resp.ok) {
-      const data = (await resp.json()) as { id?: string };
-      if (data?.id) {
-        return { url: `${cleanBase}?s=${encodeURIComponent(data.id)}`, mode: 'short' };
+  const canTryLocalShareServer =
+    typeof window !== 'undefined' &&
+    window.location.protocol.startsWith('http') &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+  if (canTryLocalShareServer) {
+    try {
+      const resp = await fetch('/api/share', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(compactWithMedia),
+      });
+      if (resp.ok) {
+        const data = (await resp.json()) as { id?: string };
+        if (data?.id) {
+          return { url: `${cleanBase}?s=${encodeURIComponent(data.id)}`, mode: 'short' };
+        }
       }
+    } catch {
+      // Fallback to hash encoding if no local share endpoint is available
     }
-  } catch {
-    // Fallback to hash encoding if no local share endpoint is available
   }
 
   return {
@@ -205,6 +212,44 @@ export async function downloadStandaloneHtml(analytics: ChatAnalyticsResult): Pr
     const slugB = analytics.personB.shortName.toLowerCase().replace(/[^a-zа-яё0-9]+/gi, '-');
     a.href = url;
     a.download = `telegram-wrapped-2026-${slugA}-${slugB}.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Downloads the empty standalone offline app HTML (with connect-src 'none')
+ * so paranoid users can disconnect Wi-Fi / open the file directly from Downloads.
+ */
+export async function downloadOfflineAppHtml(): Promise<boolean> {
+  try {
+    let template = '';
+    for (const candidateUrl of ['./standalone.html', './share-template.html', '/api/share-template']) {
+      try {
+        const resp = await fetch(candidateUrl, { cache: 'no-store' });
+        if (resp.ok) {
+          const text = await resp.text();
+          if (text.includes('WRAPPED_SHARE_SLOT') || text.includes('root')) {
+            template = text;
+            break;
+          }
+        }
+      } catch {
+        // try next URL
+      }
+    }
+    if (!template || template.length < 1000) return false;
+
+    const blob = new Blob([template], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'telegram-wrapped-2026-offline.html';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

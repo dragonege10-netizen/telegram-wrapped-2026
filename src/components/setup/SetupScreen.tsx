@@ -1,18 +1,22 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   CheckCircle2,
+  Code2,
+  Download,
   ExternalLink,
   FileJson,
   FolderOpen,
   Image as ImageIcon,
   Lock,
+  Plane,
   Play,
   Share2,
   ShieldCheck,
   Smartphone,
   Sparkles,
   Upload,
+  WifiOff,
   AlertTriangle,
   HelpCircle,
   ChevronDown,
@@ -32,7 +36,7 @@ import {
 } from '../../parser/telegramParser';
 import { buildDemoTelegramExport } from '../../data/demoData';
 import { formatNumberRu, stripTrailingEmoji } from '../../utils/formatters';
-import { tryParseWrappedBundle } from '../../share/shareWrapped';
+import { downloadOfflineAppHtml, tryParseWrappedBundle } from '../../share/shareWrapped';
 
 interface SetupScreenProps {
   parsedChat: ParsedChatResult | null;
@@ -190,6 +194,33 @@ export function SetupScreen({
   const [error, setError] = useState<string | null>(null);
   const [showGuide, setShowGuide] = useState(true);
   const [guideTab, setGuideTab] = useState<'export' | 'share' | 'faq'>('export');
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine
+  );
+  const [downloadingOffline, setDownloadingOffline] = useState(false);
+  const [offlineMsg, setOfflineMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const syncOnline = () => setIsOnline(navigator.onLine);
+    window.addEventListener('online', syncOnline);
+    window.addEventListener('offline', syncOnline);
+    return () => {
+      window.removeEventListener('online', syncOnline);
+      window.removeEventListener('offline', syncOnline);
+    };
+  }, []);
+
+  const handleDownloadOffline = async () => {
+    setDownloadingOffline(true);
+    setOfflineMsg(null);
+    const ok = await downloadOfflineAppHtml();
+    setDownloadingOffline(false);
+    setOfflineMsg(
+      ok
+        ? 'Скачано: откройте telegram-wrapped-2026-offline.html даже без Wi-Fi'
+        : 'Доступно на опубликованном сайте или после npm run build'
+    );
+  };
 
   const detectedTz =
     Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Moscow';
@@ -380,17 +411,21 @@ export function SetupScreen({
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
-              background: 'rgba(30,255,150,0.1)',
-              border: '1px solid rgba(30,255,150,0.32)',
+              background: !isOnline ? 'rgba(30,255,150,0.18)' : 'rgba(30,255,150,0.1)',
+              border: !isOnline
+                ? '1px solid rgba(30,255,150,0.65)'
+                : '1px solid rgba(30,255,150,0.32)',
               color: '#1EFF96',
               padding: '6px 12px',
               borderRadius: 999,
               fontSize: 12,
-              fontWeight: 600,
+              fontWeight: 700,
             }}
           >
-            <ShieldCheck size={14} />
-            100% локально в браузере · данные не покидают устройство
+            {!isOnline ? <WifiOff size={14} /> : <ShieldCheck size={14} />}
+            {!isOnline
+              ? 'Офлайн / Авиарежим активен · передача данных невозможна ✓'
+              : 'Без сервера · 100% локально в браузере (можно в авиарежиме)'}
           </div>
         </div>
 
@@ -649,6 +684,157 @@ export function SetupScreen({
               <span>{error}</span>
             </div>
           )}
+        </div>
+
+        {/* Verifiable Privacy & Airplane Mode Trust Strip */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+            gap: 10,
+            marginBottom: 20,
+          }}
+        >
+          <div
+            style={{
+              background: !isOnline ? 'rgba(30,255,150,0.1)' : '#14141B',
+              border: !isOnline
+                ? '1px solid rgba(30,255,150,0.45)'
+                : '1px solid rgba(255,255,255,0.12)',
+              borderRadius: 18,
+              padding: '13px 15px',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 7,
+                fontSize: 12.5,
+                fontWeight: 800,
+                color: !isOnline ? '#1EFF96' : '#CCFF00',
+                marginBottom: 5,
+              }}
+            >
+              <Plane size={14} />
+              <span>
+                {!isOnline
+                  ? 'Интернет отключён — проверка пройдена ✓'
+                  : 'Лайфхак: проверьте в авиарежиме'}
+              </span>
+            </div>
+            <div style={{ fontSize: 12, lineHeight: 1.45, color: 'rgba(243,240,232,0.74)' }}>
+              {!isOnline
+                ? 'Сейчас сеть выключена, а сайт продолжает работать. Ваша переписка физически не может никуда уйти.'
+                : 'Откройте страницу, выключите Wi‑Fi или включите авиарежим, и только потом загрузите JSON — всё сработает без сети.'}
+            </div>
+          </div>
+
+          <div
+            style={{
+              background: '#14141B',
+              border: '1px solid rgba(255,255,255,0.12)',
+              borderRadius: 18,
+              padding: '13px 15px',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 7,
+                fontSize: 12.5,
+                fontWeight: 800,
+                color: '#00C4FF',
+                marginBottom: 5,
+              }}
+            >
+              <Lock size={14} />
+              <span>Без входа в Telegram и без ботов</span>
+            </div>
+            <div style={{ fontSize: 12, lineHeight: 1.45, color: 'rgba(243,240,232,0.74)' }}>
+              Не нужны пароль, СМС‑код или доступ к аккаунту. Сайт работает как статика на GitHub Pages со строгой политикой CSP без базы данных и трекеров.
+            </div>
+          </div>
+
+          <div
+            style={{
+              background: '#14141B',
+              border: '1px solid rgba(255,255,255,0.12)',
+              borderRadius: 18,
+              padding: '13px 15px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              gap: 8,
+            }}
+          >
+            <div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 7,
+                  fontSize: 12.5,
+                  fontWeight: 800,
+                  color: '#FF2B8E',
+                  marginBottom: 5,
+                }}
+              >
+                <Code2 size={14} />
+                <span>Открытый код и офлайн-файл</span>
+              </div>
+              <div style={{ fontSize: 12, lineHeight: 1.42, color: 'rgba(243,240,232,0.74)' }}>
+                {offlineMsg || 'Можно скачать всю программу 1 HTML‑файлом и открыть локально без интернета.'}
+              </div>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {typeof window !== 'undefined' && window.location.protocol !== 'file:' && (
+                <button
+                  type="button"
+                  onClick={() => void handleDownloadOffline()}
+                  disabled={downloadingOffline}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    background: 'rgba(204,255,0,0.14)',
+                    border: '1px solid rgba(204,255,0,0.42)',
+                    color: '#CCFF00',
+                    borderRadius: 999,
+                    padding: '6px 11px',
+                    fontSize: 11.5,
+                    fontWeight: 800,
+                    cursor: downloadingOffline ? 'wait' : 'pointer',
+                  }}
+                >
+                  <Download size={12} />
+                  {downloadingOffline ? 'Готовим…' : 'Скачать 1 файлом (.html)'}
+                </button>
+              )}
+              <a
+                href="https://github.com/dragonege10-netizen/telegram-wrapped-2026"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  background: 'rgba(255,255,255,0.06)',
+                  border: '1px solid rgba(255,255,255,0.16)',
+                  color: '#F3F0E8',
+                  borderRadius: 999,
+                  padding: '6px 11px',
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  textDecoration: 'none',
+                }}
+              >
+                <ExternalLink size={12} />
+                Код на GitHub
+              </a>
+            </div>
+          </div>
         </div>
 
         {/* Full step-by-step guide (open by default on initial screen, collapsible anytime) */}
@@ -979,7 +1165,7 @@ export function SetupScreen({
                   {[
                     {
                       q: 'Мои сообщения куда-то отправляются или сохраняются?',
-                      a: 'Нет. Весь анализ текста, поиск мемов, расчёт графиков и рендеринг PNG происходят 100% локально в памяти вашего браузера. Переписка не передаётся ни на серверы, ни во внешние AI/нейросети.',
+                      a: 'Нет. Весь анализ текста, поиск мемов, расчёт графиков и рендеринг PNG происходят 100% локально в браузере, без сервера, базы данных и внешних AI API. Это легко проверить самому: включите авиарежим перед загрузкой файла или скачайте сайт одним офлайн-файлом (.html). Исходный код открыт на GitHub, а в продакшене включён строгий Content-Security-Policy.',
                     },
                     {
                       q: 'Можно ли сделать с телефона или в обычном Telegram для Mac?',

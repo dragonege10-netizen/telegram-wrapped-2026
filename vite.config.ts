@@ -79,6 +79,9 @@ function attachShareMiddleware(middlewares: Connect.Server) {
   });
 }
 
+const PRODUCTION_CSP =
+  "default-src 'self' data: blob: 'unsafe-inline'; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; font-src 'self' https://fonts.gstatic.com data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; media-src 'self' blob: data:; script-src 'self' 'unsafe-inline';";
+
 export default defineConfig({
   base: './',
   plugins: [
@@ -90,6 +93,13 @@ export default defineConfig({
       },
       configurePreviewServer(server) {
         attachShareMiddleware(server.middlewares);
+      },
+      transformIndexHtml(html, ctx) {
+        if (ctx.server) return html;
+        return html.replace(
+          '<meta charset="UTF-8" />',
+          `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${PRODUCTION_CSP}" />`
+        );
       },
     },
   ],

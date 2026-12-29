@@ -16,6 +16,14 @@ let html = fs.readFileSync(indexPath, 'utf8');
 // Remove external font/preconnect tags so offline standalone HTML never blocks on network/DNS
 html = html.replace(/<link[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*/gi, '');
 
+// Tighten CSP for standalone offline HTML so zero outbound connections are possible even in DevTools
+const OFFLINE_CSP =
+  "default-src 'self' data: blob: 'unsafe-inline'; connect-src 'none'; font-src 'self' data:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; script-src 'self' 'unsafe-inline';";
+html = html.replace(
+  /<meta\s+http-equiv="Content-Security-Policy"[^>]*>/i,
+  `<meta http-equiv="Content-Security-Policy" content="${OFFLINE_CSP}" />`
+);
+
 // Inline stylesheet(s) referenced from dist/index.html
 html = html.replace(
   /<link\s+rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/gi,
