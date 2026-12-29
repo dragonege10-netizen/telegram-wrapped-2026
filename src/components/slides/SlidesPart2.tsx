@@ -224,29 +224,32 @@ export function renderSlidePart2({
           <PosterReveal delay={0.1} exportMode={exportMode} style={{ position: 'relative', zIndex: 2, display: 'grid', gap: 11 }}>
             <div
               style={{
-                background: 'rgba(255,255,255,0.5)',
-                border: '1.5px solid rgba(20,11,41,0.2)',
+                background: '#FFFDF7',
+                color: '#120B29',
+                border: '1.5px solid #120B29',
                 borderRadius: 18,
-                padding: '13px 14px',
+                padding: '14px 15px',
+                boxShadow: '0 8px 18px rgba(18,11,41,0.14)',
               }}
             >
-              <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', fontWeight: 700, opacity: 0.72 }}>
+              <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', fontWeight: 700, color: '#4C4663' }}>
                 начинает диалог после паузы ≥ 4ч
               </div>
               <div style={{ fontFamily: 'var(--font-poster)', fontSize: 32, lineHeight: 1.05, marginTop: 4 }}>
                 {initWinner.shortName.toUpperCase()}
               </div>
-              <div style={{ fontSize: 12.5, fontWeight: 700, marginTop: 5 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, marginTop: 5 }}>
                 {personA.shortName}: {personA.conversationStarts}× · {personB.shortName}: {personB.conversationStarts}×
               </div>
             </div>
 
             <div
               style={{
-                background: '#140B29',
-                color: '#FFFBF2',
+                background: '#120B29',
+                color: '#FFFFFF',
                 borderRadius: 18,
-                padding: '13px 14px',
+                padding: '14px 15px',
+                boxShadow: '0 10px 22px rgba(18,11,41,0.22)',
               }}
             >
               <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', fontWeight: 700, color: '#FFB443' }}>
@@ -255,7 +258,7 @@ export function renderSlidePart2({
               <div style={{ fontFamily: 'var(--font-poster)', fontSize: 32, lineHeight: 1.05, marginTop: 4 }}>
                 {faster.shortName.toUpperCase()} · {formatDurationRu(faster.medianReplySeconds)}
               </div>
-              <div style={{ fontSize: 12, opacity: 0.78, marginTop: 5 }}>
+              <div style={{ fontSize: 12.5, color: '#E2DCF5', marginTop: 5 }}>
                 {personA.shortName}: {formatDurationRu(personA.medianReplySeconds)} · {personB.shortName}:{' '}
                 {formatDurationRu(personB.medianReplySeconds)}
               </div>
@@ -330,33 +333,37 @@ export function renderSlidePart2({
           <PosterReveal delay={0.1} exportMode={exportMode} style={{ position: 'relative', zIndex: 2, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <div
               style={{
-                background: 'rgba(10,18,64,0.48)',
-                border: '1.5px solid rgba(255,255,255,0.22)',
+                background: '#FFFDF7',
+                color: '#120B29',
+                border: '1.5px solid #120B29',
                 borderRadius: 18,
                 padding: '14px 12px',
+                boxShadow: '0 8px 20px rgba(0,0,0,0.22)',
               }}
             >
               <div style={{ fontSize: 22, marginBottom: 4 }}>📸</div>
               <div style={{ fontFamily: 'var(--font-poster)', fontSize: 38, lineHeight: 0.95 }}>
                 {formatNumberRu(photosTotal)}
               </div>
-              <div style={{ fontSize: 11.5, opacity: 0.8, marginTop: 5 }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: '#4C4663', marginTop: 5 }}>
                 фото · {personA.shortName} {personA.photoCount} / {personB.shortName} {personB.photoCount}
               </div>
             </div>
             <div
               style={{
-                background: 'rgba(10,18,64,0.48)',
-                border: '1.5px solid rgba(255,255,255,0.22)',
+                background: '#FFFDF7',
+                color: '#120B29',
+                border: '1.5px solid #120B29',
                 borderRadius: 18,
                 padding: '14px 12px',
+                boxShadow: '0 8px 20px rgba(0,0,0,0.22)',
               }}
             >
               <div style={{ fontSize: 22, marginBottom: 4 }}>🪩</div>
               <div style={{ fontFamily: 'var(--font-poster)', fontSize: 38, lineHeight: 0.95 }}>
                 {formatNumberRu(stickersTotal)}
               </div>
-              <div style={{ fontSize: 11.5, opacity: 0.8, marginTop: 5 }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: '#4C4663', marginTop: 5 }}>
                 стикеров · вместо тысячи слов
               </div>
             </div>
@@ -377,7 +384,6 @@ export function renderSlidePart2({
       const selectedPhotos = (data.liveMedia?.photos || []).filter((p) => p.selected !== false);
       const photos = selectedPhotos.slice(pageIdx * 4, pageIdx * 4 + 4);
       const theme = pageIdx === 0 ? 'obsidian' : 'lime';
-      const isDark = theme === 'obsidian';
 
       return (
         <LuminousPosterShell
@@ -405,10 +411,12 @@ export function renderSlidePart2({
               <div
                 key={p.id}
                 style={{
-                  background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.65)',
-                  border: `1.5px solid ${isDark ? 'rgba(255,255,255,0.22)' : 'rgba(20,11,41,0.22)'}`,
+                  background: '#FFFDF7',
+                  color: '#120B29',
+                  border: '1.5px solid #120B29',
                   borderRadius: 14,
                   overflow: 'hidden',
+                  boxShadow: '0 8px 18px rgba(0,0,0,0.18)',
                 }}
               >
                 <img
@@ -416,10 +424,10 @@ export function renderSlidePart2({
                   alt={p.dateLabel}
                   style={{ width: '100%', height: 112, objectFit: 'cover', display: 'block' }}
                 />
-                <div style={{ padding: '5px 8px', fontSize: 10.5, fontWeight: 700, lineHeight: 1.2 }}>
+                <div style={{ padding: '6px 8px', fontSize: 11, fontWeight: 700, lineHeight: 1.22 }}>
                   <div>{p.authorName} · {p.dateLabel}</div>
                   {p.reason && (
-                    <div style={{ opacity: 0.72, fontSize: 9.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <div style={{ color: '#4C4663', fontSize: 10, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {p.reason}
                     </div>
                   )}
@@ -511,13 +519,14 @@ export function renderSlidePart2({
                 <span
                   key={w.word}
                   style={{
-                    background: i < 2 ? '#140B29' : 'rgba(255,255,255,0.58)',
-                    color: i < 2 ? '#FFFFFF' : '#140B29',
-                    border: '1.5px solid rgba(20,11,41,0.22)',
+                    background: i < 2 ? '#120B29' : '#FFFDF7',
+                    color: i < 2 ? '#FFFFFF' : '#120B29',
+                    border: '1.5px solid #120B29',
                     borderRadius: 999,
-                    padding: i < 2 ? '8px 14px' : '6px 11px',
-                    fontSize: i < 2 ? 15 : 13,
+                    padding: i < 2 ? '8px 14px' : '6px 12px',
+                    fontSize: i < 2 ? 15 : 13.5,
                     fontWeight: 800,
+                    boxShadow: '0 4px 10px rgba(18,11,41,0.1)',
                   }}
                 >
                   {w.word} · {w.count}

@@ -50,13 +50,15 @@ function QuizSlide({
     <div
       data-no-tap
       style={{
-        background: 'rgba(18,12,38,0.45)',
-        border: '1.5px solid rgba(255,255,255,0.2)',
+        background: '#FFFDF7',
+        color: '#120B29',
+        border: '1.5px solid #120B29',
         borderRadius: 18,
-        padding: '12px 13px',
+        padding: '13px 14px',
+        boxShadow: '0 10px 24px rgba(0,0,0,0.22)',
       }}
     >
-      <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 9, lineHeight: 1.28 }}>
+      <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 9, lineHeight: 1.3 }}>
         {title}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
@@ -79,19 +81,22 @@ function QuizSlide({
                   ? isWinner
                     ? '#CCFF00'
                     : isSelected
-                      ? '#FF4D4D'
-                      : 'rgba(255,255,255,0.08)'
-                  : 'rgba(255,255,255,0.12)',
-                color: revealed && isWinner ? '#140B29' : '#FFFFFF',
-                border:
-                  revealed && isWinner
-                    ? '1.5px solid #140B29'
-                    : '1.5px solid rgba(255,255,255,0.24)',
+                      ? '#FF3B30'
+                      : '#ECE8DF'
+                  : '#120B29',
+                color: revealed
+                  ? isWinner
+                    ? '#120B29'
+                    : isSelected
+                      ? '#FFFFFF'
+                      : '#120B29'
+                  : '#FFFFFF',
+                border: '1.5px solid #120B29',
                 borderRadius: 12,
-                padding: '9px 8px',
+                padding: '10px 8px',
                 cursor: 'pointer',
                 fontWeight: 800,
-                fontSize: 13,
+                fontSize: 13.5,
                 textAlign: 'center',
               }}
             >
@@ -390,25 +395,27 @@ export function renderSlidePart1({
               <div
                 key={p.id}
                 style={{
-                  background: 'rgba(255,255,255,0.52)',
-                  border: '1.5px solid rgba(18,12,40,0.2)',
+                  background: '#FFFDF7',
+                  color: '#120B29',
+                  border: '1.5px solid #120B29',
                   borderRadius: 18,
-                  padding: '13px 14px',
+                  padding: '14px 15px',
+                  boxShadow: '0 8px 18px rgba(18,11,41,0.12)',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 7 }}>
-                  <span style={{ fontWeight: 800, fontSize: 16 }}>{p.shortName}</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
+                  <span style={{ fontWeight: 800, fontSize: 16.5 }}>{p.shortName}</span>
                   <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 800, fontSize: 15 }}>
                     {p.percentage.toFixed(1)}% · {formatNumberRu(p.messageCount)}
                   </span>
                 </div>
-                <div style={{ height: 10, borderRadius: 999, background: 'rgba(18,12,40,0.14)', overflow: 'hidden' }}>
+                <div style={{ height: 10, borderRadius: 999, background: '#E5E1D8', overflow: 'hidden' }}>
                   <div
                     style={{
                       width: `${Math.max(4, p.percentage)}%`,
                       height: '100%',
                       borderRadius: 999,
-                      background: idx === 0 ? '#140B29' : '#3F4FE0',
+                      background: idx === 0 ? '#120B29' : '#1032CE',
                     }}
                   />
                 </div>
@@ -429,9 +436,10 @@ export function renderSlidePart1({
 
     case 'words-written': {
       const booksCount = Math.max(0.1, data.totalWords / 65000).toFixed(1);
-      const safeExcerpt = data.longestMessage
-        ? maskQuoteForPrivacy(data.longestMessage.excerpt, config.privacyMode)
-        : '';
+      const hidden =
+        config.privacyMode === 'no-quotes' || config.privacyMode === 'stats-only';
+      const lm = data.longestMessage;
+      const safeExcerpt = lm ? maskQuoteForPrivacy(lm.excerpt, config.privacyMode) : '';
 
       return (
         <LuminousPosterShell
@@ -440,38 +448,39 @@ export function renderSlidePart1({
           slideNumber={slideNumber}
           totalSlides={totalSlides}
         >
-          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 6 }}>
-            <PosterHeadline fontSize={62}>
+          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 4 }}>
+            <PosterHeadline fontSize={68}>
               <AnimatedNumber value={data.totalWords} exportMode={exportMode} />
             </PosterHeadline>
+            <div style={{ textAlign: 'center', fontSize: 13.5, fontWeight: 700, opacity: 0.9, marginTop: 4 }}>
+              написанных слов за весь год
+            </div>
           </PosterReveal>
 
-          {data.longestMessage && safeExcerpt ? (
+          {lm && !hidden ? (
             <PosterReveal delay={0.12} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-              <div
-                style={{
-                  background: 'rgba(10,16,58,0.45)',
-                  border: '1.5px solid rgba(255,255,255,0.22)',
-                  borderRadius: 20,
-                  padding: '14px 16px',
+              <QuotePosterCard
+                line={{
+                  messageId: 0,
+                  authorId: lm.authorId,
+                  authorName: `${lm.authorName} · самый длинный текст`,
+                  text:
+                    safeExcerpt.slice(0, 155) +
+                    (safeExcerpt.length > 155 ? '…' : ''),
+                  dateLabel: lm.dateLabel,
+                  timeLabel: `${formatNumberRu(lm.wordCount)} сл.`,
                 }}
-              >
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, opacity: 0.78, marginBottom: 6 }}>
-                  самый длинный лонгрид · {data.longestMessage.authorName} · {data.longestMessage.dateLabel}
-                </div>
-                <div style={{ fontSize: 13.5, lineHeight: 1.4, fontWeight: 600 }}>
-                  «{safeExcerpt.slice(0, 145)}
-                  {safeExcerpt.length > 145 ? '…' : ''}»
-                </div>
-              </div>
+                privacyMode={config.privacyMode}
+                dark={false}
+              />
             </PosterReveal>
           ) : (
-            <ChromeSculpture shape="quotes" theme="cobalt" size={156} exportMode={exportMode} />
+            <ChromeSculpture shape="quotes" theme="cobalt" size={166} exportMode={exportMode} />
           )}
 
           <PosterReveal delay={0.2} exportMode={exportMode}>
             <PosterPunchline>
-              написанных слов — это примерно {booksCount} полноценной книги про вас двоих.
+              по объёму это ~{booksCount} книги, написанной вами двоими.
             </PosterPunchline>
           </PosterReveal>
         </LuminousPosterShell>
@@ -597,10 +606,12 @@ export function renderSlidePart1({
           <PosterReveal delay={0.1} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
             <div
               style={{
-                background: 'rgba(255,255,255,0.45)',
-                border: '1.5px solid rgba(20,11,41,0.18)',
+                background: '#FFFDF7',
+                color: '#120B29',
+                border: '1.5px solid #120B29',
                 borderRadius: 18,
                 padding: '14px 10px 10px',
+                boxShadow: '0 8px 20px rgba(18,11,41,0.14)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 116 }}>

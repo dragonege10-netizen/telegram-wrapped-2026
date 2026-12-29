@@ -60,35 +60,35 @@ const POSTER_THEMES: Record<
     sparkle: '#120C28',
   },
   violet: {
-    bg: 'radial-gradient(circle at 78% 42%, #8A24A8 0%, #441684 52%, #290B58 100%)',
-    fg: '#FFFBF2',
-    muted: 'rgba(255,251,242,0.78)',
-    frame: 'rgba(255,255,255,0.2)',
+    bg: 'radial-gradient(circle at 78% 42%, #741D92 0%, #38106E 54%, #1E0742 100%)',
+    fg: '#FFFFFF',
+    muted: 'rgba(255,255,255,0.86)',
+    frame: 'rgba(255,255,255,0.22)',
     orbit: 'rgba(255,255,255,0.34)',
     sparkle: '#FFFFFF',
   },
   cobalt: {
-    bg: 'radial-gradient(circle at 82% 45%, #2374FF 0%, #1640F2 54%, #0B25C6 100%)',
+    bg: 'radial-gradient(circle at 82% 45%, #1D5EFF 0%, #1032CE 54%, #071A94 100%)',
     fg: '#FFFFFF',
-    muted: 'rgba(255,255,255,0.8)',
-    frame: 'rgba(255,255,255,0.22)',
+    muted: 'rgba(255,255,255,0.88)',
+    frame: 'rgba(255,255,255,0.24)',
     orbit: 'rgba(255,255,255,0.32)',
     sparkle: '#FFFFFF',
   },
   plum: {
-    bg: 'radial-gradient(circle at 70% 35%, #8C1358 0%, #3E092C 56%, #1B0514 100%)',
-    fg: '#FFF6EE',
-    muted: 'rgba(255,246,238,0.78)',
-    frame: 'rgba(255,255,255,0.2)',
+    bg: 'radial-gradient(circle at 70% 35%, #750E49 0%, #320624 58%, #150310 100%)',
+    fg: '#FFFFFF',
+    muted: 'rgba(255,255,255,0.86)',
+    frame: 'rgba(255,255,255,0.22)',
     orbit: 'rgba(255,155,214,0.36)',
     sparkle: '#FF9CE0',
   },
   obsidian: {
-    bg: 'radial-gradient(circle at 78% 26%, #281B54 0%, #120E20 58%, #09080F 100%)',
-    fg: '#F6F3EC',
-    muted: 'rgba(246,243,236,0.75)',
-    frame: 'rgba(255,255,255,0.18)',
-    orbit: 'rgba(204,255,0,0.3)',
+    bg: 'radial-gradient(circle at 78% 26%, #201545 0%, #100C1C 60%, #07060C 100%)',
+    fg: '#FFFFFF',
+    muted: 'rgba(255,255,255,0.84)',
+    frame: 'rgba(255,255,255,0.2)',
+    orbit: 'rgba(204,255,0,0.32)',
     sparkle: '#CCFF00',
   },
 };
@@ -123,7 +123,7 @@ export function LuminousPosterShell({
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        padding: '30px 22px 34px',
+        padding: '30px 20px 46px',
         overflow: 'hidden',
       }}
     >
@@ -459,10 +459,10 @@ export function PosterPunchline({
         position: 'relative',
         zIndex: 5,
         fontFamily: 'var(--font-sans)',
-        fontSize: 16.5,
+        fontSize: 16,
         fontWeight: 700,
-        lineHeight: 1.24,
-        letterSpacing: '-0.025em',
+        lineHeight: 1.28,
+        letterSpacing: '-0.02em',
       }}
     >
       {children}
@@ -690,12 +690,12 @@ export function MarqueeBanner({
   );
 }
 
-/** Clean glossy quote card matching the luminous poster language */
+/** Clean high-contrast paper/ink quote card matching the luminous poster language */
 export function QuotePosterCard({
   line,
   privacyMode,
   accent = '#140B29',
-  dark = true,
+  dark = false,
 }: {
   line: QuoteLine;
   privacyMode: PrivacyMode;
@@ -707,12 +707,14 @@ export function QuotePosterCard({
   return (
     <div
       style={{
-        background: dark ? 'rgba(18,12,38,0.68)' : 'rgba(255,255,255,0.72)',
-        color: dark ? '#FFFBF2' : '#140B29',
-        border: `1.5px solid ${dark ? 'rgba(255,255,255,0.22)' : 'rgba(20,11,41,0.22)'}`,
+        background: dark ? '#110B22' : '#FFFDF7',
+        color: dark ? '#FFFFFF' : '#120B29',
+        border: `1.5px solid ${dark ? 'rgba(255,255,255,0.28)' : '#120B29'}`,
         borderRadius: 18,
-        padding: '11px 14px',
-        backdropFilter: 'blur(8px)',
+        padding: '12px 14px',
+        boxShadow: dark
+          ? '0 10px 24px rgba(0,0,0,0.42)'
+          : '0 8px 20px rgba(18,11,41,0.16)',
       }}
     >
       <div
@@ -721,15 +723,15 @@ export function QuotePosterCard({
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 8,
-          marginBottom: 5,
+          marginBottom: 6,
         }}
       >
         <span
           style={{
-            background: dark ? 'rgba(255,255,255,0.16)' : accent,
-            color: dark ? '#FFFBF2' : '#FFFBF2',
+            background: dark ? '#CCFF00' : accent,
+            color: dark ? '#120B29' : '#FFFFFF',
             fontWeight: 800,
-            fontSize: 10.5,
+            fontSize: 11,
             padding: '2px 9px',
             borderRadius: 999,
           }}
@@ -739,8 +741,9 @@ export function QuotePosterCard({
         <span
           style={{
             fontFamily: 'var(--font-mono)',
-            fontSize: 10.5,
-            opacity: 0.68,
+            fontSize: 11,
+            fontWeight: 600,
+            color: dark ? '#D4CEE6' : '#4C4663',
           }}
         >
           {line.dateLabel} · {line.timeLabel}
@@ -748,8 +751,8 @@ export function QuotePosterCard({
       </div>
       <div
         style={{
-          fontSize: 13,
-          lineHeight: 1.38,
+          fontSize: 14.2,
+          lineHeight: 1.4,
           fontWeight: 600,
           wordBreak: 'break-word',
         }}
@@ -757,7 +760,7 @@ export function QuotePosterCard({
         {safeText}
       </div>
       {line.reactionEmojis && line.reactionEmojis.length > 0 && (
-        <div style={{ marginTop: 5, fontSize: 12.5 }}>
+        <div style={{ marginTop: 6, fontSize: 13 }}>
           {line.reactionEmojis.slice(0, 4).join(' ')}
         </div>
       )}

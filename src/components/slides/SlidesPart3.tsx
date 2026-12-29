@@ -146,7 +146,8 @@ export function renderSlidePart3({
                     key={line.messageId}
                     line={line}
                     privacyMode={config.privacyMode}
-                    dark
+                    accent="#D90B6C"
+                    dark={false}
                   />
                 ))}
               </div>
@@ -183,22 +184,24 @@ export function renderSlidePart3({
               <div
                 key={t.id}
                 style={{
-                  background: 'rgba(10,18,68,0.48)',
-                  border: '1px solid rgba(255,255,255,0.2)',
+                  background: '#FFFDF7',
+                  color: '#120B29',
+                  border: '1.5px solid #120B29',
                   borderRadius: 14,
                   padding: '9px 12px',
+                  boxShadow: '0 6px 16px rgba(0,0,0,0.16)',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, fontWeight: 700, marginBottom: 5 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 800, marginBottom: 5 }}>
                   <span>{t.emoji} {t.label}</span>
                   <span style={{ fontFamily: 'var(--font-mono)' }}>{t.sharePercent}%</span>
                 </div>
-                <div style={{ height: 6, background: 'rgba(255,255,255,0.14)', borderRadius: 999, overflow: 'hidden' }}>
+                <div style={{ height: 6, background: '#E5E1D8', borderRadius: 999, overflow: 'hidden' }}>
                   <div
                     style={{
                       width: `${Math.max(8, t.sharePercent * 2.2)}%`,
                       height: '100%',
-                      background: '#73F2E8',
+                      background: '#1032CE',
                       borderRadius: 999,
                     }}
                   />
@@ -232,14 +235,16 @@ export function renderSlidePart3({
               <div
                 key={c.id}
                 style={{
-                  background: 'rgba(255,255,255,0.52)',
-                  border: '1.5px solid rgba(20,11,41,0.18)',
+                  background: '#FFFDF7',
+                  color: '#120B29',
+                  border: '1.5px solid #120B29',
                   borderRadius: 16,
-                  padding: '10px 12px',
+                  padding: '10px 13px',
+                  boxShadow: '0 6px 16px rgba(18,11,41,0.14)',
                 }}
               >
                 <div style={{ fontWeight: 800, fontSize: 13.5, marginBottom: 4 }}>{c.title}</div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontFamily: 'var(--font-mono)', fontWeight: 700, opacity: 0.85 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontFamily: 'var(--font-mono)', fontWeight: 700, color: '#4C4663' }}>
                   <span>{c.personALabel}</span>
                   <span>{c.personBLabel}</span>
                 </div>
@@ -277,20 +282,22 @@ export function renderSlidePart3({
               <div
                 key={n.id}
                 style={{
-                  background: 'rgba(255,255,255,0.08)',
-                  border: '1px solid rgba(255,255,255,0.18)',
+                  background: '#FFFDF7',
+                  color: '#120B29',
+                  border: '1.5px solid #120B29',
                   borderRadius: 15,
-                  padding: '9px 12px',
+                  padding: '10px 12px',
                   display: 'flex',
                   alignItems: 'center',
                   gap: 10,
+                  boxShadow: '0 8px 18px rgba(0,0,0,0.22)',
                 }}
               >
                 <div style={{ fontSize: 22 }}>{n.badgeEmoji}</div>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontWeight: 800, fontSize: 12.5, lineHeight: 1.2 }}>{n.title}</div>
-                  <div style={{ fontSize: 11, opacity: 0.78, marginTop: 2 }}>
-                    <strong>{n.winnerName}</strong> · {n.evidenceStat}
+                  <div style={{ fontWeight: 800, fontSize: 13, lineHeight: 1.2 }}>{n.title}</div>
+                  <div style={{ fontSize: 11.5, color: '#4C4663', marginTop: 2 }}>
+                    <strong style={{ color: '#120B29' }}>{n.winnerName}</strong> · {n.evidenceStat}
                   </div>
                 </div>
               </div>
@@ -323,16 +330,18 @@ export function renderSlidePart3({
               <div
                 key={f.id}
                 style={{
-                  background: 'rgba(255,255,255,0.58)',
-                  border: '1.5px solid rgba(18,12,40,0.2)',
+                  background: '#FFFDF7',
+                  color: '#120B29',
+                  border: '1.5px solid #120B29',
                   borderRadius: 16,
                   padding: '10px 13px',
+                  boxShadow: '0 6px 16px rgba(18,11,41,0.12)',
                 }}
               >
                 <div style={{ fontWeight: 800, fontSize: 13.5 }}>
                   {f.emoji} {f.headline}
                 </div>
-                <div style={{ fontSize: 12, opacity: 0.8, marginTop: 3 }}>{f.detail}</div>
+                <div style={{ fontSize: 12.5, color: '#4C4663', marginTop: 3 }}>{f.detail}</div>
               </div>
             ))}
           </PosterReveal>
@@ -445,17 +454,19 @@ export function renderSlidePart3({
               display: 'grid',
               gridTemplateColumns: '1fr 1fr',
               gap: 10,
-              background: 'rgba(255,255,255,0.48)',
-              border: '1.5px solid rgba(20,11,41,0.2)',
+              background: '#FFFDF7',
+              color: '#120B29',
+              border: '1.5px solid #120B29',
               borderRadius: 18,
-              padding: '13px 13px',
+              padding: '14px 14px',
+              boxShadow: '0 10px 22px rgba(18,11,41,0.14)',
             }}
           >
             <div>
-              <div style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)', fontWeight: 700, opacity: 0.72, marginBottom: 6 }}>
+              <div style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)', fontWeight: 800, color: '#4C4663', marginBottom: 6 }}>
                 рекорды
               </div>
-              <div style={{ fontSize: 12, fontWeight: 800, lineHeight: 1.5 }}>
+              <div style={{ fontSize: 12.5, fontWeight: 800, lineHeight: 1.5 }}>
                 <div>1. {formatNumberRu(data.activeDaysCount)} активн. дн.</div>
                 <div>2. Серия {data.longestStreak.days} дн.</div>
                 <div>3. Пик: {data.peakMonth.label}</div>
@@ -468,7 +479,7 @@ export function renderSlidePart3({
             </div>
 
             <div>
-              <div style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)', fontWeight: 700, opacity: 0.72, marginBottom: 6 }}>
+              <div style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)', fontWeight: 800, color: '#4C4663', marginBottom: 6 }}>
                 вайб чата
               </div>
               <div style={{ fontSize: 12, fontWeight: 800, lineHeight: 1.5 }}>
