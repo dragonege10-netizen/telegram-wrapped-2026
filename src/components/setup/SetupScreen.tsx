@@ -1,11 +1,15 @@
 import { useRef, useState } from 'react';
 import {
   ArrowLeftRight,
+  CheckCircle2,
   FileJson,
   FolderOpen,
+  Image as ImageIcon,
   Lock,
   Play,
+  Share2,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Upload,
   AlertTriangle,
@@ -183,7 +187,8 @@ export function SetupScreen({
   const [isDragging, setIsDragging] = useState(false);
   const [progress, setProgress] = useState<ParseProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [showGuide, setShowGuide] = useState(false);
+  const [showGuide, setShowGuide] = useState(true);
+  const [guideTab, setGuideTab] = useState<'export' | 'share' | 'faq'>('export');
 
   const detectedTz =
     Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Moscow';
@@ -247,6 +252,7 @@ export function SetupScreen({
         privacyMode: config.privacyMode || 'full',
         relationshipMode: config.relationshipMode || 'auto',
       });
+      setShowGuide(false);
       setProgress(null);
     } catch (err) {
       setProgress(null);
@@ -274,6 +280,7 @@ export function SetupScreen({
         privacyMode: config.privacyMode || 'full',
         relationshipMode: config.relationshipMode || 'auto',
       });
+      setShowGuide(false);
       setProgress(null);
     } catch (err) {
       setProgress(null);
@@ -643,49 +650,328 @@ export function SetupScreen({
           )}
         </div>
 
-        {/* How-to export guide toggle */}
+        {/* Full step-by-step guide (open by default on initial screen, collapsible anytime) */}
         <div style={{ marginBottom: 24 }}>
           <button
             type="button"
             onClick={() => setShowGuide((v) => !v)}
             style={{
-              display: 'inline-flex',
+              width: '100%',
+              display: 'flex',
               alignItems: 'center',
-              gap: 8,
-              background: 'transparent',
-              border: 'none',
-              color: 'rgba(243,240,232,0.72)',
+              justifyContent: 'space-between',
+              gap: 10,
+              background: '#15151C',
+              border: '1px solid rgba(255,255,255,0.14)',
+              borderRadius: showGuide ? '18px 18px 0 0' : 18,
+              color: '#F3F0E8',
               cursor: 'pointer',
-              fontSize: 13,
-              padding: 0,
+              fontSize: 14,
+              fontWeight: 800,
+              padding: '14px 18px',
             }}
           >
-            <HelpCircle size={15} />
-            Как экспортировать переписку из Telegram Desktop?
-            {showGuide ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9, textAlign: 'left' }}>
+              <HelpCircle size={17} color="#CCFF00" />
+              <span>Подробная инструкция: как выгрузить чат и поделиться с близким</span>
+            </span>
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                fontFamily: 'var(--font-mono)',
+                fontSize: 11.5,
+                color: '#CCFF00',
+                flexShrink: 0,
+              }}
+            >
+              {showGuide ? 'Свернуть' : 'Открыть'}
+              {showGuide ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+            </span>
           </button>
 
           {showGuide && (
             <div
               style={{
-                marginTop: 10,
-                background: '#15151C',
-                border: '1px solid rgba(255,255,255,0.1)',
-                borderRadius: 16,
-                padding: 16,
-                fontSize: 13.5,
-                lineHeight: 1.55,
-                color: 'rgba(243,240,232,0.8)',
+                background: '#13131A',
+                border: '1px solid rgba(255,255,255,0.14)',
+                borderTop: 'none',
+                borderRadius: '0 0 18px 18px',
+                padding: '18px',
+                color: '#F3F0E8',
               }}
             >
-              1. Откройте нужный личный чат в <strong>Telegram Desktop</strong> (на компьютере).
-              <br />
-              2. Нажмите <strong>⋮ → Экспорт истории чата</strong> (Export chat history).
-              <br />
-              3. В самом низу в пункте «Формат» выберите{' '}
-              <strong style={{ color: '#CCFF00' }}>Машиночитаемый JSON (result.json)</strong>. Для
-              мгновенной выгрузки можно снять галочки с фото и видео — текстовые метаданные,
-              стикеры, реакции, длительность голосовых и кружочков всё равно сохранятся в JSON!
+              {/* Guide section tabs */}
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: 8,
+                  marginBottom: 18,
+                }}
+              >
+                {[
+                  { id: 'export' as const, label: '1. Экспорт из Telegram' },
+                  { id: 'share' as const, label: '2. Как отправить другу' },
+                  { id: 'faq' as const, label: '3. Частые вопросы и приватность' },
+                ].map((tab) => {
+                  const active = guideTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setGuideTab(tab.id)}
+                      style={{
+                        background: active ? '#CCFF00' : 'rgba(255,255,255,0.06)',
+                        color: active ? '#0C0C0F' : 'rgba(243,240,232,0.82)',
+                        border: active
+                          ? '1px solid #CCFF00'
+                          : '1px solid rgba(255,255,255,0.14)',
+                        borderRadius: 999,
+                        padding: '8px 14px',
+                        fontSize: 12.5,
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {guideTab === 'export' && (
+                <div style={{ display: 'grid', gap: 14 }}>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                      gap: 10,
+                    }}
+                  >
+                    {[
+                      {
+                        step: '01',
+                        accent: '#CCFF00',
+                        title: 'Откройте Telegram Desktop',
+                        text: 'Зайдите в нужный личный чат в компьютерной версии Telegram (Windows или macOS). В мобильном приложении кнопки экспорта переписки нет.',
+                      },
+                      {
+                        step: '02',
+                        accent: '#00C4FF',
+                        title: 'Экспорт истории чата',
+                        text: 'Нажмите ⋮ (три точки в правом верхнем углу чата) → «Экспорт истории чата» (Export chat history).',
+                      },
+                      {
+                        step: '03',
+                        accent: '#FF2B8E',
+                        title: 'Переключите формат на JSON',
+                        text: 'В самом низу окна нажмите «Формат» и выберите «Машиночитаемый JSON» (Machine-readable JSON) вместо HTML — это главный шаг.',
+                      },
+                      {
+                        step: '04',
+                        accent: '#1EFF96',
+                        title: 'Загрузите и проверьте',
+                        text: 'Перетащите сюда result.json, .zip или папку ChatExport. Перед запуском вы сможете отредактировать или скрыть любые цитаты.',
+                      },
+                    ].map((card) => (
+                      <div
+                        key={card.step}
+                        style={{
+                          background: 'rgba(255,255,255,0.035)',
+                          border: '1px solid rgba(255,255,255,0.1)',
+                          borderRadius: 16,
+                          padding: 14,
+                        }}
+                      >
+                        <div
+                          style={{
+                            fontFamily: 'var(--font-mono)',
+                            fontSize: 11,
+                            fontWeight: 800,
+                            color: card.accent,
+                            marginBottom: 6,
+                          }}
+                        >
+                          ШАГ {card.step}
+                        </div>
+                        <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 6 }}>
+                          {card.title}
+                        </div>
+                        <div style={{ fontSize: 12.5, lineHeight: 1.5, color: 'rgba(243,240,232,0.75)' }}>
+                          {card.text}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Two export modes comparison */}
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                      gap: 10,
+                    }}
+                  >
+                    <div
+                      style={{
+                        background: 'rgba(204,255,0,0.07)',
+                        border: '1px solid rgba(204,255,0,0.32)',
+                        borderRadius: 16,
+                        padding: 14,
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          fontWeight: 800,
+                          fontSize: 13.5,
+                          color: '#CCFF00',
+                          marginBottom: 6,
+                        }}
+                      >
+                        <FileJson size={16} />
+                        <span>Быстрый способ (только result.json, ~10 сек)</span>
+                      </div>
+                      <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: 'rgba(243,240,232,0.82)' }}>
+                        Снимите галочки с фото, видео, голосовых и файлов. Экспорт займёт несколько секунд, а{' '}
+                        <strong>вся статистика</strong> (сообщения, слова, ночные часы, эмодзи, реакции, количество и
+                        длительность голосовых/кружочков) всё равно сохранится в <code>result.json</code>.
+                      </p>
+                    </div>
+
+                    <div
+                      style={{
+                        background: 'rgba(0,196,255,0.07)',
+                        border: '1px solid rgba(0,196,255,0.32)',
+                        borderRadius: 16,
+                        padding: 14,
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          fontWeight: 800,
+                          fontSize: 13.5,
+                          color: '#00C4FF',
+                          marginBottom: 6,
+                        }}
+                      >
+                        <ImageIcon size={16} />
+                        <span>С живыми фото, кружочками и голосом</span>
+                      </div>
+                      <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: 'rgba(243,240,232,0.82)' }}>
+                        Оставьте галочки на «Фотографии», «Стикеры», «Видеосообщения» и «Голосовые» (удобно ограничить
+                        дату с <strong>01.01.2026</strong>). Затем нажмите{' '}
+                        <strong>«Выбрать папку ChatExport»</strong> — в историях появятся реальные фото, стикеры,
+                        кружочки и аудиоплеер.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {guideTab === 'share' && (
+                <div style={{ display: 'grid', gap: 10 }}>
+                  {[
+                    {
+                      badge: 'ЛУЧШЕЕ ДЛЯ IPHONE И ANDROID',
+                      color: '#CCFF00',
+                      icon: <Share2 size={16} color="#CCFF00" />,
+                      title: 'Файл .tgwrapped для открытия прямо на этом сайте',
+                      text: 'В конце просмотра нажмите «Поделиться» → «Скачать файл .tgwrapped» и отправьте его другу в Telegram. Друг открывает этот сайт на телефоне и загружает файл .tgwrapped — откроются готовые Stories (с превью фото и цитат, без вашей полной переписки).',
+                    },
+                    {
+                      badge: 'АВТОНОМНАЯ ОТКРЫТКА',
+                      color: '#00C4FF',
+                      icon: <Smartphone size={16} color="#00C4FF" />,
+                      title: 'Интерактивный файл (.html) одним сообщением',
+                      text: 'Нажмите «Скачать интерактивную открытку (.html)». Получится одна самодостаточная веб-страница (~600 КБ): на компьютере и в Chrome на Android она открывается в 1 клик прямо из Telegram даже без интернета.',
+                    },
+                    {
+                      badge: 'ДЛЯ СТОРИС И ПЕЧАТИ',
+                      color: '#FF2B8E',
+                      icon: <CheckCircle2 size={16} color="#FF2B8E" />,
+                      title: 'Постеры 1080×1920 в PNG или сразу всё в ZIP',
+                      text: 'На любом слайде нажмите «PNG», чтобы сохранить вертикальную карточку в HD 1080×1920, кнопку «Итоги» для общей финальной карточки или «Скачать все карточки в ZIP» внутри меню «Поделиться».',
+                    },
+                  ].map((item) => (
+                    <div
+                      key={item.title}
+                      style={{
+                        background: 'rgba(255,255,255,0.035)',
+                        border: '1px solid rgba(255,255,255,0.1)',
+                        borderRadius: 16,
+                        padding: 14,
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontFamily: 'var(--font-mono)',
+                          fontSize: 10.5,
+                          fontWeight: 800,
+                          color: item.color,
+                          marginBottom: 5,
+                        }}
+                      >
+                        {item.badge}
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: 14, marginBottom: 5 }}>
+                        {item.icon}
+                        <span>{item.title}</span>
+                      </div>
+                      <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: 'rgba(243,240,232,0.78)' }}>
+                        {item.text}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {guideTab === 'faq' && (
+                <div style={{ display: 'grid', gap: 10 }}>
+                  {[
+                    {
+                      q: 'Мои сообщения куда-то отправляются или сохраняются?',
+                      a: 'Нет. Весь анализ текста, поиск мемов, расчёт графиков и рендеринг PNG происходят 100% локально в памяти вашего браузера. Переписка не передаётся ни на серверы, ни во внешние AI/нейросети.',
+                    },
+                    {
+                      q: 'Можно ли сделать с телефона, если под рукой нет компьютера?',
+                      a: 'Мобильный Telegram не умеет экспортировать историю, но вы можете выгрузить result.json или .zip один раз в Telegram Desktop на ПК, переслать себе в «Избранное» и дальше открыть этот сайт с телефона — файл отлично обработается на iPhone и Android.',
+                    },
+                    {
+                      q: 'Подходит ли только для пары, или для друга/брата/коллег тоже?',
+                      a: 'Универсально: после загрузки файла выберите режим «Пара / Любовь», «Брат / Друзья», «Коллеги / Дело» или «Автоопределение» — приложение подстроит тон текста, акценты и финальные номинации.',
+                    },
+                    {
+                      q: 'Что делать, если алгоритм вытащил лишнюю шутку или личную фразу?',
+                      a: 'На следующем экране перед запуском Stories есть редактор моментов: любую цитату можно поправить, отключить или заменить своей. А в плеере всегда доступна кнопка «Приватность» (скрывает имена или все тексты сообщений).',
+                    },
+                  ].map((item) => (
+                    <div
+                      key={item.q}
+                      style={{
+                        background: 'rgba(255,255,255,0.035)',
+                        border: '1px solid rgba(255,255,255,0.1)',
+                        borderRadius: 16,
+                        padding: 14,
+                      }}
+                    >
+                      <div style={{ fontWeight: 800, fontSize: 13.5, color: '#CCFF00', marginBottom: 5 }}>
+                        {item.q}
+                      </div>
+                      <div style={{ fontSize: 12.5, lineHeight: 1.5, color: 'rgba(243,240,232,0.8)' }}>
+                        {item.a}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
