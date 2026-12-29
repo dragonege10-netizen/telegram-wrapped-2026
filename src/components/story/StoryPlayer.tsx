@@ -513,27 +513,6 @@ export function StoryPlayer({
             })}
           </div>
 
-          {/* Top slide index pill */}
-          <div
-            style={{
-              position: 'absolute',
-              top: 24,
-              right: 14,
-              zIndex: 30,
-              fontFamily: 'var(--font-mono)',
-              fontSize: 10.5,
-              fontWeight: 700,
-              background: 'rgba(12,12,15,0.65)',
-              color: '#F3F0E8',
-              padding: '3px 8px',
-              borderRadius: 999,
-              backdropFilter: 'blur(6px)',
-              pointerEvents: 'none',
-            }}
-          >
-            {safeIndex + 1}/{slides.length}
-          </div>
-
           {/* Animated Slide Content */}
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
@@ -552,7 +531,12 @@ export function StoryPlayer({
               transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
               style={{ width: '100%', height: '100%' }}
             >
-              <SlideRenderer slide={currentSlide} data={analytics} />
+              <SlideRenderer
+                slide={currentSlide}
+                data={analytics}
+                slideNumber={safeIndex + 1}
+                totalSlides={slides.length}
+              />
             </motion.div>
           </AnimatePresence>
 
@@ -766,7 +750,16 @@ export function StoryPlayer({
             }}
           >
             <div ref={exportNodeRef} style={{ width: 360, height: 640 }}>
-              <SlideRenderer slide={exportTargetSlide} data={analytics} exportMode />
+              <SlideRenderer
+                slide={exportTargetSlide}
+                data={analytics}
+                slideNumber={Math.max(
+                  1,
+                  slides.findIndex((s) => s.id === exportTargetSlide.id) + 1
+                )}
+                totalSlides={slides.length}
+                exportMode
+              />
             </div>
           </div>
         )}

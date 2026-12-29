@@ -7,11 +7,10 @@ import {
 } from '../../utils/formatters';
 import {
   AnimatedNumber,
-  CornerTargetRings,
-  EditorialSwirlBackdrop,
-  FlutedWave,
-  MarqueeBanner,
-  OpArtCircles,
+  ChromeSculpture,
+  LuminousPosterShell,
+  PosterHeadline,
+  PosterPunchline,
   PosterReveal,
   QuotePosterCard,
 } from './PosterPrimitives';
@@ -19,10 +18,17 @@ import {
 export interface SlideRenderProps {
   slide: StorySlideDescriptor;
   data: ChatAnalyticsResult;
+  slideNumber?: number;
+  totalSlides?: number;
   exportMode?: boolean;
 }
 
-function QuizSlide({ data, exportMode, slide }: SlideRenderProps) {
+function QuizSlide({
+  data,
+  slideNumber,
+  totalSlides,
+  exportMode,
+}: SlideRenderProps) {
   const { personA, personB } = data;
   const starterWinner =
     personA.conversationStarts >= personB.conversationStarts ? 'A' : 'B';
@@ -44,14 +50,13 @@ function QuizSlide({ data, exportMode, slide }: SlideRenderProps) {
     <div
       data-no-tap
       style={{
-        background: '#171722',
-        border: '2px solid #0C0C0F',
+        background: 'rgba(18,12,38,0.45)',
+        border: '1.5px solid rgba(255,255,255,0.2)',
         borderRadius: 18,
-        padding: '13px 14px',
-        boxShadow: '4px 4px 0 #00C4FF',
+        padding: '12px 13px',
       }}
     >
-      <div style={{ fontWeight: 800, fontSize: 13.5, marginBottom: 10, lineHeight: 1.3 }}>
+      <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 9, lineHeight: 1.28 }}>
         {title}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
@@ -74,13 +79,16 @@ function QuizSlide({ data, exportMode, slide }: SlideRenderProps) {
                   ? isWinner
                     ? '#CCFF00'
                     : isSelected
-                      ? '#FF2E17'
+                      ? '#FF4D4D'
                       : 'rgba(255,255,255,0.08)'
-                  : 'rgba(255,255,255,0.1)',
-                color: revealed && isWinner ? '#0C0C0F' : '#F3F0E8',
-                border: revealed && isWinner ? '2px solid #0C0C0F' : '1.5px solid rgba(255,255,255,0.22)',
+                  : 'rgba(255,255,255,0.12)',
+                color: revealed && isWinner ? '#140B29' : '#FFFFFF',
+                border:
+                  revealed && isWinner
+                    ? '1.5px solid #140B29'
+                    : '1.5px solid rgba(255,255,255,0.24)',
                 borderRadius: 12,
-                padding: '10px 8px',
+                padding: '9px 8px',
                 cursor: 'pointer',
                 fontWeight: 800,
                 fontSize: 13,
@@ -93,7 +101,7 @@ function QuizSlide({ data, exportMode, slide }: SlideRenderProps) {
                   style={{
                     fontFamily: 'var(--font-mono)',
                     fontSize: 11,
-                    marginTop: 3,
+                    marginTop: 2,
                     opacity: isWinner ? 0.95 : 0.78,
                   }}
                 >
@@ -108,45 +116,23 @@ function QuizSlide({ data, exportMode, slide }: SlideRenderProps) {
   );
 
   return (
-    <div
-      style={{
-        position: 'relative',
-        width: '100%',
-        height: '100%',
-        background: '#0F0F16',
-        color: '#F3F0E8',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        padding: '58px 22px 64px',
-        overflow: 'hidden',
-      }}
+    <LuminousPosterShell
+      theme="cobalt"
+      tag="проверь интуицию"
+      slideNumber={slideNumber}
+      totalSlides={totalSlides}
     >
-      <FlutedWave colors={['#00C4FF', '#1E3BFF', '#CCFF00']} height="22%" />
-
-      <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-        <span
-          style={{
-            display: 'inline-block',
-            background: '#0C0C0F',
-            color: '#00C4FF',
-            fontFamily: 'var(--font-mono)',
-            fontSize: 11,
-            fontWeight: 800,
-            padding: '4px 10px',
-            borderRadius: 999,
-          }}
-        >
-          {slide.eyebrow}
-        </span>
-        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 25, lineHeight: 1.06, margin: '10px 0 0' }}>
-          Угадайте перед открытием карт!
-        </h2>
+      <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 6 }}>
+        <PosterHeadline fontSize={44}>КТО ИЗ ВАС</PosterHeadline>
       </PosterReveal>
 
-      <PosterReveal delay={0.12} exportMode={exportMode} style={{ position: 'relative', zIndex: 2, display: 'grid', gap: 12 }}>
+      <PosterReveal
+        delay={0.1}
+        exportMode={exportMode}
+        style={{ position: 'relative', zIndex: 2, display: 'grid', gap: 11 }}
+      >
         {renderQuestion(
-          '1. Кто чаще начинал диалог после долгой паузы?',
+          '1. кто чаще начинал диалог после долгой паузы?',
           starterWinner,
           pick1,
           setPick1,
@@ -154,7 +140,7 @@ function QuizSlide({ data, exportMode, slide }: SlideRenderProps) {
           `${personB.conversationStarts}×`
         )}
         {renderQuestion(
-          '2. Кто отправил больше голосовых и кружочков?',
+          '2. кто записал больше голосовых и кружочков?',
           audioWinner,
           pick2,
           setPick2,
@@ -163,1128 +149,573 @@ function QuizSlide({ data, exportMode, slide }: SlideRenderProps) {
         )}
       </PosterReveal>
 
-      <PosterReveal delay={0.22} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-        <div style={{ fontSize: 12, color: '#CCFF00', fontWeight: 700 }}>
+      <PosterReveal delay={0.2} exportMode={exportMode}>
+        <PosterPunchline>
           {pick1 && pick2
-            ? 'Ответы раскрыты — листайте дальше за подробностями!'
-            : 'Нажмите на имя в карточках, чтобы проверить себя 👆'}
-        </div>
+            ? 'ответы открыты — листай дальше за фактами.'
+            : 'нажми на имя перед тем, как открыть статистику.'}
+        </PosterPunchline>
       </PosterReveal>
-    </div>
+    </LuminousPosterShell>
   );
 }
 
-export function renderSlidePart1({ slide, data, exportMode = false }: SlideRenderProps) {
+export function renderSlidePart1({
+  slide,
+  data,
+  slideNumber,
+  totalSlides,
+  exportMode = false,
+}: SlideRenderProps) {
   const { personA, personB, config } = data;
 
   switch (slide.kind) {
     case 'cover':
       return (
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: '100%',
-            background: '#F3F0E8',
-            color: '#0C0C0F',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            padding: '58px 22px 64px',
-            overflow: 'hidden',
-          }}
+        <LuminousPosterShell
+          theme="lime"
+          tag="итоги 2026"
+          slideNumber={slideNumber}
+          totalSlides={totalSlides}
         >
-          <OpArtCircles stroke="#111114" opacity={0.92} />
-
-          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
+          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 6 }}>
+            <PosterHeadline fontSize={58}>WRAPPED</PosterHeadline>
             <div
               style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                background: '#0C0C0F',
-                color: '#CCFF00',
-                padding: '6px 12px',
-                borderRadius: 999,
-                fontFamily: 'var(--font-mono)',
-                fontSize: 11,
+                fontFamily: 'var(--font-poster)',
+                fontSize: 28,
                 fontWeight: 700,
-                letterSpacing: '0.08em',
+                textAlign: 'center',
+                letterSpacing: '-0.01em',
+                marginTop: 2,
               }}
             >
-              TELEGRAM WRAPPED
+              {personA.shortName.toUpperCase()} × {personB.shortName.toUpperCase()}
             </div>
           </PosterReveal>
 
-          {/* Giant red overlapping 2026 */}
-          <PosterReveal
-            delay={0.12}
-            exportMode={exportMode}
-            style={{ position: 'relative', zIndex: 2, textAlign: 'center', margin: 'auto 0' }}
-          >
-            <div
-              style={{
-                fontFamily: 'var(--font-brutal)',
-                fontSize: 108,
-                lineHeight: 0.82,
-                letterSpacing: '-0.05em',
-                color: '#FF2E17',
-                textShadow: '0 8px 0 #0C0C0F',
-                userSelect: 'none',
-              }}
-            >
-              20
-              <br />
-              26
-            </div>
+          <ChromeSculpture shape="flower" theme="lime" size={172} exportMode={exportMode} />
 
-            <div
-              style={{
-                marginTop: 18,
-                display: 'inline-block',
-                background: '#0C0C0F',
-                color: '#F3F0E8',
-                padding: '8px 16px',
-                borderRadius: 12,
-                fontFamily: 'var(--font-display)',
-                fontWeight: 800,
-                fontSize: 17,
-                boxShadow: '4px 4px 0 #FF2E17',
-              }}
-            >
-              {personA.shortName} × {personB.shortName}
-            </div>
+          <PosterReveal delay={0.18} exportMode={exportMode}>
+            <PosterPunchline>
+              {formatNumberRu(data.totalMessages)} сообщений и {data.activeDaysCount} дней на
+              связи. итоги по {data.periodEndLabel.toLowerCase()}.
+            </PosterPunchline>
           </PosterReveal>
-
-          <PosterReveal delay={0.22} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-            <div
-              style={{
-                background: '#0C0C0F',
-                color: '#F3F0E8',
-                borderRadius: 16,
-                padding: '10px 14px',
-                fontSize: 12,
-                lineHeight: 1.4,
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: 8,
-              }}
-            >
-              <span>
-                {data.isPartialYear
-                  ? `Итоги по ${data.periodEndLabel}`
-                  : 'Полный год вместе'}
-              </span>
-              <span style={{ fontFamily: 'var(--font-mono)', color: '#CCFF00', fontWeight: 700 }}>
-                {data.activeDaysCount} ДН.
-              </span>
-            </div>
-          </PosterReveal>
-        </div>
+        </LuminousPosterShell>
       );
 
     case 'one-number':
       return (
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: '100%',
-            background: '#17171C',
-            color: '#F3F0E8',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            padding: '58px 22px 66px',
-            overflow: 'hidden',
-          }}
+        <LuminousPosterShell
+          theme="violet"
+          tag="в одном числе"
+          slideNumber={slideNumber}
+          totalSlides={totalSlides}
         >
-          <EditorialSwirlBackdrop lineColor="#F3F0E8" accentColor="#9B8CFF" opacity={0.44} />
-
-          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-            <span
-              style={{
-                display: 'inline-block',
-                background: '#9B8CFF',
-                color: '#0C0C0F',
-                fontFamily: 'var(--font-mono)',
-                fontSize: 11,
-                fontWeight: 800,
-                padding: '4px 10px',
-                borderRadius: 999,
-                letterSpacing: '0.06em',
-              }}
-            >
-              {slide.eyebrow}
-            </span>
-            <h2
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: 22,
-                lineHeight: 1.15,
-                margin: '10px 0 0',
-              }}
-            >
-              Сколько дней подряд вы не расставались ни на сутки?
-            </h2>
+          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 6 }}>
+            <PosterHeadline fontSize={78}>
+              <AnimatedNumber value={data.activeDaysCount} exportMode={exportMode} />
+            </PosterHeadline>
           </PosterReveal>
 
-          <PosterReveal
-            delay={0.14}
-            exportMode={exportMode}
-            style={{ position: 'relative', zIndex: 2, textAlign: 'center' }}
-          >
-            <div
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: 104,
-                fontWeight: 900,
-                lineHeight: 0.9,
-                color: '#9B8CFF',
-                WebkitTextStroke: '2px #F3F0E8',
-                textShadow: '6px 6px 0 #0C0C0F',
-                letterSpacing: '-0.04em',
-              }}
-            >
-              <AnimatedNumber value={data.longestStreak.days} exportMode={exportMode} />
-            </div>
-            <div
-              style={{
-                display: 'inline-block',
-                background: '#CCFF00',
-                color: '#0C0C0F',
-                fontFamily: 'var(--font-display)',
-                fontSize: 18,
-                fontWeight: 900,
-                padding: '6px 14px',
-                borderRadius: 10,
-                marginTop: 10,
-                transform: 'rotate(-1.8deg)',
-                boxShadow: '4px 4px 0 #0C0C0F',
-              }}
-            >
-              {pluralizeRu(data.longestStreak.days, 'день подряд', 'дня подряд', 'дней подряд')}
-            </div>
-            <div
-              style={{
-                marginTop: 12,
-                fontFamily: 'var(--font-mono)',
-                fontSize: 12,
-                color: 'rgba(243,240,232,0.78)',
-              }}
-            >
-              с {data.longestStreak.startDateLabel} по {data.longestStreak.endDateLabel}
-            </div>
-          </PosterReveal>
+          <ChromeSculpture shape="bolt" theme="violet" size={166} exportMode={exportMode} />
 
-          <PosterReveal delay={0.22} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-            <div
-              style={{
-                background: '#0C0C0F',
-                border: '1.5px solid rgba(255,255,255,0.16)',
-                borderRadius: 16,
-                padding: '12px 14px',
-                fontSize: 13,
-                lineHeight: 1.45,
-              }}
-            >
-              А всего вы были на связи{' '}
-              <strong style={{ color: '#CCFF00' }}>
-                {data.activeDaysCount} из {data.totalDaysInPeriod}
-              </strong>{' '}
-              дней периода!
-            </div>
+          <PosterReveal delay={0.18} exportMode={exportMode}>
+            <PosterPunchline>
+              {pluralizeRu(data.activeDaysCount, 'день', 'дня', 'дней')} переписки из{' '}
+              {data.totalDaysInPeriod}. ваша максимальная серия — {data.longestStreak.days}{' '}
+              {pluralizeRu(data.longestStreak.days, 'день', 'дня', 'дней')} подряд.
+            </PosterPunchline>
           </PosterReveal>
-        </div>
+        </LuminousPosterShell>
       );
 
     case 'year-heatmap': {
-      const vals = data.heatmapValues || [];
-      const maxDayVal = Math.max(...vals, 1);
-      const cellColor = (v: number) => {
-        if (v === 0) return 'rgba(255,255,255,0.08)';
-        const ratio = v / maxDayVal;
-        if (ratio > 0.65) return '#FF2E17';
-        if (ratio > 0.35) return '#CCFF00';
-        if (ratio > 0.14) return '#1EFF96';
-        return 'rgba(30,255,150,0.42)';
-      };
+      const vals = data.heatmapValues;
+      const maxDayVal = Math.max(1, ...vals);
+      const weeks = Math.ceil(vals.length / 7);
       return (
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: '100%',
-            background: '#0D0D10',
-            color: '#F3F0E8',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            padding: '58px 22px 64px',
-            overflow: 'hidden',
-          }}
+        <LuminousPosterShell
+          theme="obsidian"
+          tag="календарь 365"
+          slideNumber={slideNumber}
+          totalSlides={totalSlides}
         >
-          <PosterReveal exportMode={exportMode}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#CCFF00' }}>
-              {slide.eyebrow} · {data.heatmapYear}
-            </div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 25, lineHeight: 1.06, margin: '8px 0 0' }}>
-              Каждый день вашего года на одной карте
-            </h2>
+          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 4 }}>
+            <PosterHeadline fontSize={42}>КАЖДЫЙ ДЕНЬ</PosterHeadline>
           </PosterReveal>
 
-          <PosterReveal delay={0.12} exportMode={exportMode}>
+          <PosterReveal delay={0.1} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
             <div
               style={{
-                background: '#16161D',
-                border: '1.5px solid rgba(255,255,255,0.14)',
+                background: 'rgba(255,255,255,0.06)',
+                border: '1px solid rgba(255,255,255,0.14)',
                 borderRadius: 18,
-                padding: '14px 12px',
+                padding: '12px 10px',
               }}
             >
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(20, 1fr)',
-                  gap: 3,
+                  gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))`,
+                  gap: 1.5,
                 }}
               >
-                {vals.map((v, idx) => (
-                  <div
-                    key={idx}
-                    style={{
-                      aspectRatio: '1 / 1',
-                      borderRadius: 2.5,
-                      background: cellColor(v),
-                    }}
-                  />
+                {Array.from({ length: weeks }).map((_, w) => (
+                  <div key={w} style={{ display: 'grid', gridTemplateRows: 'repeat(7, 1fr)', gap: 1.5 }}>
+                    {Array.from({ length: 7 }).map((__, d) => {
+                      const idx = w * 7 + d;
+                      const c = vals[idx] || 0;
+                      const ratio = c / maxDayVal;
+                      const bg =
+                        c === 0
+                          ? 'rgba(255,255,255,0.07)'
+                          : ratio > 0.68
+                            ? '#CCFF00'
+                            : ratio > 0.35
+                              ? '#52F7D8'
+                              : ratio > 0.14
+                                ? '#8B6EFF'
+                                : 'rgba(139,110,255,0.45)';
+                      return (
+                        <div
+                          key={d}
+                          style={{
+                            width: '100%',
+                            aspectRatio: '1',
+                            borderRadius: 1.5,
+                            background: bg,
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
                 ))}
               </div>
               <div
                 style={{
+                  marginTop: 10,
                   display: 'flex',
                   justifyContent: 'space-between',
-                  alignItems: 'center',
-                  marginTop: 10,
                   fontFamily: 'var(--font-mono)',
-                  fontSize: 10,
-                  color: 'rgba(243,240,232,0.65)',
+                  fontSize: 10.5,
+                  opacity: 0.72,
                 }}
               >
-                <span>ЯНВ</span>
-                <span>1 КВАДРАТ = 1 ДЕНЬ</span>
-                <span>ДЕК</span>
+                <span>янв</span>
+                <span>апр</span>
+                <span>июл</span>
+                <span>окт</span>
+                <span>дек</span>
               </div>
             </div>
           </PosterReveal>
 
-          <PosterReveal delay={0.22} exportMode={exportMode}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, fontWeight: 700 }}>
-              <span>Активных дней: <strong style={{ color: '#CCFF00' }}>{data.activeDaysCount}</strong></span>
-              <span>Пик: <strong style={{ color: '#FF2E17' }}>{formatNumberRu(data.peakDay.total)}/день</strong></span>
-            </div>
+          <PosterReveal delay={0.18} exportMode={exportMode}>
+            <PosterPunchline>
+              {data.longestStreak.days} дн. без паузы ({data.longestStreak.startDateLabel} —{' '}
+              {data.longestStreak.endDateLabel}). даже один «ок» продлевает рекорд.
+            </PosterPunchline>
           </PosterReveal>
-        </div>
+        </LuminousPosterShell>
       );
     }
 
     case 'quiz-guess':
-      return <QuizSlide slide={slide} data={data} exportMode={exportMode} />;
+      return (
+        <QuizSlide
+          slide={slide}
+          data={data}
+          slideNumber={slideNumber}
+          totalSlides={totalSlides}
+          exportMode={exportMode}
+        />
+      );
 
     case 'total-messages':
       return (
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: '100%',
-            background: '#FFE600',
-            color: '#0C0C0F',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            padding: '58px 22px 64px',
-            overflow: 'hidden',
-          }}
+        <LuminousPosterShell
+          theme="tangerine"
+          tag="сообщения"
+          slideNumber={slideNumber}
+          totalSlides={totalSlides}
         >
-          <FlutedWave colors={['#1E3BFF', '#8B6EFF', '#FF2B8E']} height="36%" />
-
-          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-            <span
-              style={{
-                background: '#0C0C0F',
-                color: '#FFE600',
-                fontFamily: 'var(--font-mono)',
-                fontSize: 11,
-                fontWeight: 700,
-                padding: '4px 10px',
-                borderRadius: 999,
-              }}
-            >
-              {slide.eyebrow}
-            </span>
-          </PosterReveal>
-
-          <PosterReveal delay={0.12} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 6 }}>
-              За {data.periodStartLabel} — {data.periodEndLabel} вы отправили
-            </div>
-            <div
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: data.totalMessages >= 100000 ? 52 : 64,
-                fontWeight: 900,
-                lineHeight: 0.95,
-                letterSpacing: '-0.04em',
-              }}
-            >
+          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 6 }}>
+            <PosterHeadline fontSize={72}>
               <AnimatedNumber value={data.totalMessages} exportMode={exportMode} />
-            </div>
-            <div
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: 22,
-                fontWeight: 800,
-                marginTop: 6,
-              }}
-            >
-              {pluralizeRu(data.totalMessages, 'сообщение', 'сообщения', 'сообщений')}
-            </div>
+            </PosterHeadline>
           </PosterReveal>
 
-          <PosterReveal delay={0.2} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: 10,
-              }}
-            >
-              <div
-                style={{
-                  background: '#0C0C0F',
-                  color: '#FFE600',
-                  borderRadius: 16,
-                  padding: '12px 14px',
-                }}
-              >
-                <div style={{ fontSize: 11, opacity: 0.75 }}>В среднем в день</div>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 800 }}>
-                  ~{Math.round(data.totalMessages / Math.max(1, data.activeDaysCount))}
-                </div>
-              </div>
-              <div
-                style={{
-                  background: '#F3F0E8',
-                  color: '#0C0C0F',
-                  border: '2px solid #0C0C0F',
-                  borderRadius: 16,
-                  padding: '12px 14px',
-                }}
-              >
-                <div style={{ fontSize: 11, opacity: 0.75 }}>Медиа и стикеры</div>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 800 }}>
-                  {formatNumberRu(data.totalMediaCount)}
-                </div>
-              </div>
-            </div>
+          <ChromeSculpture shape="bubble" theme="tangerine" size={168} exportMode={exportMode} />
+
+          <PosterReveal delay={0.18} exportMode={exportMode}>
+            <PosterPunchline>
+              сообщений за год. в среднем ~
+              {Math.max(1, Math.round(data.totalMessages / Math.max(1, data.activeDaysCount)))}{' '}
+              реплик каждый активный день.
+            </PosterPunchline>
           </PosterReveal>
-        </div>
+        </LuminousPosterShell>
       );
 
     case 'who-talks-more': {
-      const aWins = personA.messageCount >= personB.messageCount;
-      const leader = aWins ? personA : personB;
+      const winner =
+        personA.messageCount >= personB.messageCount ? personA : personB;
       return (
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: '100%',
-            background: '#0C0C0F',
-            color: '#F3F0E8',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            padding: '58px 22px 64px',
-            overflow: 'hidden',
-          }}
+        <LuminousPosterShell
+          theme="mint"
+          tag="баланс голосов"
+          slideNumber={slideNumber}
+          totalSlides={totalSlides}
         >
-          <PosterReveal exportMode={exportMode}>
+          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 4 }}>
+            <PosterHeadline fontSize={50}>{winner.shortName.toUpperCase()}</PosterHeadline>
             <div
               style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: 11,
-                color: '#00C4FF',
-                marginBottom: 6,
-              }}
-            >
-              {slide.eyebrow}
-            </div>
-            <h2
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: 26,
-                lineHeight: 1.08,
-                margin: 0,
-              }}
-            >
-              Кто чаще нажимал «Отправить»?
-            </h2>
-          </PosterReveal>
-
-          <PosterReveal delay={0.12} exportMode={exportMode} style={{ display: 'grid', gap: 14 }}>
-            {/* Person A bar */}
-            <div>
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'baseline',
-                  marginBottom: 6,
-                }}
-              >
-                <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 18 }}>
-                  {personA.shortName}
-                </span>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 16, color: '#00C4FF', fontWeight: 800 }}>
-                  {personA.percentage}%
-                </span>
-              </div>
-              <div
-                style={{
-                  height: 46,
-                  borderRadius: 14,
-                  background: 'rgba(255,255,255,0.08)',
-                  overflow: 'hidden',
-                  padding: 4,
-                }}
-              >
-                <div
-                  style={{
-                    width: `${Math.max(12, personA.percentage)}%`,
-                    height: '100%',
-                    background: '#00C4FF',
-                    borderRadius: 10,
-                    display: 'flex',
-                    alignItems: 'center',
-                    paddingLeft: 12,
-                    color: '#0C0C0F',
-                    fontFamily: 'var(--font-mono)',
-                    fontWeight: 800,
-                    fontSize: 13,
-                  }}
-                >
-                  {formatNumberRu(personA.messageCount)}
-                </div>
-              </div>
-            </div>
-
-            {/* Person B bar */}
-            <div>
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'baseline',
-                  marginBottom: 6,
-                }}
-              >
-                <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 18 }}>
-                  {personB.shortName}
-                </span>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 16, color: '#FF2B8E', fontWeight: 800 }}>
-                  {personB.percentage}%
-                </span>
-              </div>
-              <div
-                style={{
-                  height: 46,
-                  borderRadius: 14,
-                  background: 'rgba(255,255,255,0.08)',
-                  overflow: 'hidden',
-                  padding: 4,
-                }}
-              >
-                <div
-                  style={{
-                    width: `${Math.max(12, personB.percentage)}%`,
-                    height: '100%',
-                    background: '#FF2B8E',
-                    borderRadius: 10,
-                    display: 'flex',
-                    alignItems: 'center',
-                    paddingLeft: 12,
-                    color: '#0C0C0F',
-                    fontFamily: 'var(--font-mono)',
-                    fontWeight: 800,
-                    fontSize: 13,
-                  }}
-                >
-                  {formatNumberRu(personB.messageCount)}
-                </div>
-              </div>
-            </div>
-          </PosterReveal>
-
-          <PosterReveal delay={0.22} exportMode={exportMode}>
-            <div
-              style={{
-                background: '#CCFF00',
-                color: '#0C0C0F',
-                borderRadius: 16,
-                padding: '12px 14px',
-                fontSize: 13.5,
+                textAlign: 'center',
+                fontFamily: 'var(--font-sans)',
+                fontSize: 13,
                 fontWeight: 700,
-                lineHeight: 1.4,
+                opacity: 0.78,
+                marginTop: 4,
               }}
             >
-              {Math.abs(personA.percentage - personB.percentage) <= 4
-                ? 'Почти идеальный баланс 50/50 — вы держите диалог на равных!'
-                : `${leader.shortName} впереди по количеству сообщений (${leader.percentage}%), но чат держится на ваших двоих.`}
+              держит главный микрофон ({winner.percentage.toFixed(1)}%)
             </div>
           </PosterReveal>
-        </div>
+
+          <PosterReveal delay={0.1} exportMode={exportMode} style={{ position: 'relative', zIndex: 2, display: 'grid', gap: 12 }}>
+            {[personA, personB].map((p, idx) => (
+              <div
+                key={p.id}
+                style={{
+                  background: 'rgba(255,255,255,0.52)',
+                  border: '1.5px solid rgba(18,12,40,0.2)',
+                  borderRadius: 18,
+                  padding: '13px 14px',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 7 }}>
+                  <span style={{ fontWeight: 800, fontSize: 16 }}>{p.shortName}</span>
+                  <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 800, fontSize: 15 }}>
+                    {p.percentage.toFixed(1)}% · {formatNumberRu(p.messageCount)}
+                  </span>
+                </div>
+                <div style={{ height: 10, borderRadius: 999, background: 'rgba(18,12,40,0.14)', overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      width: `${Math.max(4, p.percentage)}%`,
+                      height: '100%',
+                      borderRadius: 999,
+                      background: idx === 0 ? '#140B29' : '#3F4FE0',
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+          </PosterReveal>
+
+          <PosterReveal delay={0.18} exportMode={exportMode}>
+            <PosterPunchline>
+              {Math.abs(personA.percentage - personB.percentage) < 8
+                ? 'редкий баланс: вы оба держите одинаковый темп.'
+                : `один задаёт поток, второй точными репликами держит баланс.`}
+            </PosterPunchline>
+          </PosterReveal>
+        </LuminousPosterShell>
       );
     }
 
     case 'words-written': {
-      const lm = data.longestMessage;
-      const pages = Math.max(1, Math.round(data.totalWords / 280));
-      return (
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: '100%',
-            background: '#F3F0E8',
-            color: '#0C0C0F',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            padding: '58px 22px 64px',
-            overflow: 'hidden',
-          }}
-        >
-          <div
-            className="halftone-dots"
-            style={{
-              position: 'absolute',
-              right: 0,
-              top: 50,
-              width: 140,
-              height: 180,
-              color: '#FF2E17',
-              opacity: 0.28,
-              pointerEvents: 'none',
-            }}
-          />
+      const booksCount = Math.max(0.1, data.totalWords / 65000).toFixed(1);
+      const safeExcerpt = data.longestMessage
+        ? maskQuoteForPrivacy(data.longestMessage.excerpt, config.privacyMode)
+        : '';
 
-          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-            <div
-              style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: 11,
-                fontWeight: 700,
-                color: '#FF2E17',
-                marginBottom: 8,
-              }}
-            >
-              {slide.eyebrow}
-            </div>
-            <div
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: 50,
-                fontWeight: 900,
-                lineHeight: 0.95,
-                letterSpacing: '-0.04em',
-              }}
-            >
+      return (
+        <LuminousPosterShell
+          theme="cobalt"
+          tag="сила слова"
+          slideNumber={slideNumber}
+          totalSlides={totalSlides}
+        >
+          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 6 }}>
+            <PosterHeadline fontSize={62}>
               <AnimatedNumber value={data.totalWords} exportMode={exportMode} />
-            </div>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 800, marginTop: 4 }}>
-              слов за год — как книга на ~{formatNumberRu(pages)} стр.
-            </div>
+            </PosterHeadline>
           </PosterReveal>
 
-          {lm && (
-            <PosterReveal delay={0.14} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
+          {data.longestMessage && safeExcerpt ? (
+            <PosterReveal delay={0.12} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
               <div
                 style={{
-                  background: '#0C0C0F',
-                  color: '#F3F0E8',
-                  borderRadius: 18,
+                  background: 'rgba(10,16,58,0.45)',
+                  border: '1.5px solid rgba(255,255,255,0.22)',
+                  borderRadius: 20,
                   padding: '14px 16px',
-                  boxShadow: '6px 6px 0 #FF2E17',
                 }}
               >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    fontSize: 11,
-                    fontFamily: 'var(--font-mono)',
-                    color: '#CCFF00',
-                    marginBottom: 6,
-                  }}
-                >
-                  <span>САМОЕ ДЛИННОЕ СООБЩЕНИЕ</span>
-                  <span>{lm.wordCount} СЛ.</span>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, opacity: 0.78, marginBottom: 6 }}>
+                  самый длинный лонгрид · {data.longestMessage.authorName} · {data.longestMessage.dateLabel}
                 </div>
-                <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 6 }}>
-                  {lm.authorName} · {lm.dateLabel}
-                </div>
-                <div style={{ fontSize: 12.5, lineHeight: 1.4, opacity: 0.85 }}>
-                  {maskQuoteForPrivacy(
-                    lm.excerpt.length > 130 ? `${lm.excerpt.slice(0, 129)}…` : lm.excerpt,
-                    config.privacyMode
-                  )}
+                <div style={{ fontSize: 13.5, lineHeight: 1.4, fontWeight: 600 }}>
+                  «{safeExcerpt.slice(0, 145)}
+                  {safeExcerpt.length > 145 ? '…' : ''}»
                 </div>
               </div>
             </PosterReveal>
+          ) : (
+            <ChromeSculpture shape="quotes" theme="cobalt" size={156} exportMode={exportMode} />
           )}
 
-          <PosterReveal delay={0.22} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-            <div style={{ display: 'flex', gap: 10, fontSize: 12.5, fontWeight: 700 }}>
-              <div
-                style={{
-                  flex: 1,
-                  background: '#FFE600',
-                  padding: '10px 12px',
-                  borderRadius: 12,
-                  border: '2px solid #0C0C0F',
-                }}
-              >
-                {personA.shortName}: ~{personA.avgWordsPerMsg.toFixed(1)} сл./сообщ.
-              </div>
-              <div
-                style={{
-                  flex: 1,
-                  background: '#00C4FF',
-                  padding: '10px 12px',
-                  borderRadius: 12,
-                  border: '2px solid #0C0C0F',
-                }}
-              >
-                {personB.shortName}: ~{personB.avgWordsPerMsg.toFixed(1)} сл./сообщ.
-              </div>
-            </div>
+          <PosterReveal delay={0.2} exportMode={exportMode}>
+            <PosterPunchline>
+              написанных слов — это примерно {booksCount} полноценной книги про вас двоих.
+            </PosterPunchline>
           </PosterReveal>
-        </div>
+        </LuminousPosterShell>
       );
     }
 
     case 'burst-and-tempo': {
-      const burstLeader = personA.burstCount >= personB.burstCount ? personA : personB;
-      const maxRecord = Math.max(personA.maxBurstLength, personB.maxBurstLength);
+      const burstLeader =
+        personA.burstCount >= personB.burstCount ? personA : personB;
       return (
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: '100%',
-            background: '#0F172A',
-            color: '#F3F0E8',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            padding: '58px 22px 64px',
-            overflow: 'hidden',
-          }}
+        <LuminousPosterShell
+          theme="lime"
+          tag="лесенка сообщений"
+          slideNumber={slideNumber}
+          totalSlides={totalSlides}
         >
-          <PosterReveal exportMode={exportMode}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#CCFF00' }}>
-              {slide.eyebrow}
-            </div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 25, lineHeight: 1.06, margin: '8px 0 0' }}>
-              Мастер пулемётных очередей 🪜
-            </h2>
+          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 6 }}>
+            <PosterHeadline fontSize={68}>
+              {Math.max(personA.maxBurstLength, personB.maxBurstLength)}×
+            </PosterHeadline>
           </PosterReveal>
 
-          <PosterReveal delay={0.12} exportMode={exportMode} style={{ display: 'grid', gap: 10 }}>
-            <div
-              style={{
-                background: '#CCFF00',
-                color: '#0C0C0F',
-                borderRadius: 18,
-                padding: '16px 18px',
-                boxShadow: '5px 5px 0 #00C4FF',
-              }}
-            >
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 800 }}>
-                ЛИДЕР ПО СЕРИЯМ (3+ ПОДРЯД ЗА МИНУТУ)
-              </div>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 900, marginTop: 4 }}>
-                {burstLeader.shortName}
-              </div>
-              <div style={{ fontSize: 13.5, fontWeight: 700, marginTop: 4 }}>
-                {formatNumberRu(burstLeader.burstCount)} очередей · рекорд {maxRecord} сообщ. подряд без перебивания!
-              </div>
-            </div>
+          <ChromeSculpture shape="asterisk" theme="lime" size={158} exportMode={exportMode} />
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 14, padding: '11px 12px' }}>
-                <div style={{ fontSize: 11.5, opacity: 0.7 }}>{personA.shortName}</div>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 800, color: '#00C4FF' }}>
-                  {formatNumberRu(personA.burstCount)}
-                </div>
-                <div style={{ fontSize: 11, opacity: 0.65 }}>макс. {personA.maxBurstLength} подряд</div>
-              </div>
-              <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 14, padding: '11px 12px' }}>
-                <div style={{ fontSize: 11.5, opacity: 0.7 }}>{personB.shortName}</div>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 800, color: '#FF2B8E' }}>
-                  {formatNumberRu(personB.burstCount)}
-                </div>
-                <div style={{ fontSize: 11, opacity: 0.65 }}>макс. {personB.maxBurstLength} подряд</div>
-              </div>
-            </div>
+          <PosterReveal delay={0.18} exportMode={exportMode}>
+            <PosterPunchline>
+              подряд за одну минуту у {burstLeader.shortName}. всего {personA.burstCount + personB.burstCount}{' '}
+              серий-лесенок — вместо одного абзаца сразу пять сообщений.
+            </PosterPunchline>
           </PosterReveal>
-
-          <PosterReveal delay={0.22} exportMode={exportMode}>
-            <div style={{ fontSize: 12.5, opacity: 0.8 }}>
-              Будни vs Выходные: в среднем ~{data.weekdayVsWeekend.weekdayAvg}/день в будни и ~{data.weekdayVsWeekend.weekendAvg}/день в уикенд
-            </div>
-          </PosterReveal>
-        </div>
+        </LuminousPosterShell>
       );
     }
 
     case 'rhythm-clock': {
-      const maxHourVal = Math.max(...data.hourlyCounts.map((h) => h.total), 1);
+      const maxHour = Math.max(1, ...data.hourlyCounts.map((h) => h.total));
       return (
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: '100%',
-            background: '#090B10',
-            color: '#F3F0E8',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            padding: '58px 22px 64px',
-            overflow: 'hidden',
-          }}
+        <LuminousPosterShell
+          theme="obsidian"
+          tag="ритм 24/7"
+          slideNumber={slideNumber}
+          totalSlides={totalSlides}
         >
-          <PosterReveal exportMode={exportMode}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#1EFF96', marginBottom: 6 }}>
-              {slide.eyebrow}
-            </div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 25, lineHeight: 1.08, margin: 0 }}>
+          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 4 }}>
+            <PosterHeadline fontSize={54}>
+              {String(data.peakHour).padStart(2, '0')}:00
+            </PosterHeadline>
+            <div style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, opacity: 0.78, marginTop: 3 }}>
               {data.timeArchetype.title}
-            </h2>
-            <p style={{ margin: '6px 0 0', fontSize: 13, color: 'rgba(243,240,232,0.72)' }}>
-              {data.timeArchetype.description}
-            </p>
+            </div>
           </PosterReveal>
 
-          {/* 24-hour polar clock SVG */}
-          <PosterReveal delay={0.12} exportMode={exportMode} style={{ display: 'flex', justifyContent: 'center' }}>
-            <svg viewBox="0 0 260 260" style={{ width: 226, height: 226 }}>
-              <circle cx="130" cy="130" r="108" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
-              <circle cx="130" cy="130" r="78" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
-              {data.hourlyCounts.map((h) => {
-                const angle = ((h.hour / 24) * 360 - 90) * (Math.PI / 180);
-                const rInner = 58;
-                const rLen = 10 + (h.total / maxHourVal) * 44;
-                const x1 = 130 + Math.cos(angle) * rInner;
-                const y1 = 130 + Math.sin(angle) * rInner;
-                const x2 = 130 + Math.cos(angle) * (rInner + rLen);
-                const y2 = 130 + Math.sin(angle) * (rInner + rLen);
-                const isPeak = h.hour === data.peakHour;
-                return (
-                  <line
-                    key={h.hour}
-                    x1={x1}
-                    y1={y1}
-                    x2={x2}
-                    y2={y2}
-                    stroke={isPeak ? '#CCFF00' : '#1EFF96'}
-                    strokeWidth={isPeak ? 5.5 : 3.8}
-                    strokeLinecap="round"
-                    opacity={isPeak ? 1 : 0.35 + (h.total / maxHourVal) * 0.65}
-                  />
-                );
-              })}
-              <circle cx="130" cy="130" r="50" fill="#090B10" />
-              <text
-                x="130"
-                y="128"
-                textAnchor="middle"
-                fill="#F3F0E8"
-                fontSize="21"
-                fontWeight="800"
-                fontFamily="Unbounded, sans-serif"
-              >
-                {String(data.peakHour).padStart(2, '0')}:00
-              </text>
-              <text
-                x="130"
-                y="147"
-                textAnchor="middle"
-                fill="#1EFF96"
-                fontSize="9"
-                fontFamily="JetBrains Mono, monospace"
-              >
-                ПИК АКТИВНОСТИ
-              </text>
-              <text x="130" y="16" textAnchor="middle" fill="rgba(243,240,232,0.5)" fontSize="9">00</text>
-              <text x="246" y="133" textAnchor="middle" fill="rgba(243,240,232,0.5)" fontSize="9">06</text>
-              <text x="130" y="252" textAnchor="middle" fill="rgba(243,240,232,0.5)" fontSize="9">12</text>
-              <text x="14" y="133" textAnchor="middle" fill="rgba(243,240,232,0.5)" fontSize="9">18</text>
-            </svg>
-          </PosterReveal>
-
-          <PosterReveal delay={0.22} exportMode={exportMode}>
+          <PosterReveal delay={0.1} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
             <div
               style={{
-                background: 'rgba(30,255,150,0.1)',
-                border: '1px solid rgba(30,255,150,0.35)',
-                borderRadius: 14,
-                padding: '10px 14px',
-                fontSize: 12.5,
-                display: 'flex',
-                justifyContent: 'space-between',
-                gap: 8,
+                background: 'rgba(255,255,255,0.06)',
+                border: '1px solid rgba(255,255,255,0.14)',
+                borderRadius: 18,
+                padding: '14px 12px 10px',
               }}
             >
-              <span>Любимый день: в {data.weekdayVsWeekend.busiestWeekdayLabel}</span>
-              <span style={{ fontFamily: 'var(--font-mono)', color: '#1EFF96', fontWeight: 700 }}>
-                {formatNumberRu(data.peakHourCount)}/час
-              </span>
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 112 }}>
+                {data.hourlyCounts.map((h) => {
+                  const pct = Math.max(8, Math.round((h.total / maxHour) * 100));
+                  const isPeak = h.hour === data.peakHour;
+                  return (
+                    <div
+                      key={h.hour}
+                      style={{
+                        flex: 1,
+                        height: `${pct}%`,
+                        background: isPeak ? '#CCFF00' : 'rgba(82,247,216,0.55)',
+                        borderRadius: '3px 3px 0 0',
+                      }}
+                    />
+                  );
+                })}
+              </div>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  marginTop: 7,
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: 10,
+                  opacity: 0.72,
+                }}
+              >
+                <span>00:00</span>
+                <span>06:00</span>
+                <span>12:00</span>
+                <span>18:00</span>
+                <span>23:00</span>
+              </div>
             </div>
           </PosterReveal>
-        </div>
+
+          <PosterReveal delay={0.18} exportMode={exportMode}>
+            <PosterPunchline>
+              главный день недели — {data.weekdayVsWeekend.busiestWeekdayLabel.toLowerCase()}. в
+              пиковый час прилетело {formatNumberRu(data.peakHourCount)} сообщений.
+            </PosterPunchline>
+          </PosterReveal>
+        </LuminousPosterShell>
       );
     }
 
     case 'peak-month': {
-      const maxM = Math.max(...data.monthlyCounts.map((m) => m.total), 1);
+      const maxM = Math.max(1, ...data.monthlyCounts.map((m) => m.total));
       return (
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: '100%',
-            background: '#FF2E17',
-            color: '#0C0C0F',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            padding: '58px 22px 64px',
-            overflow: 'hidden',
-          }}
+        <LuminousPosterShell
+          theme="tangerine"
+          tag="самый громкий месяц"
+          slideNumber={slideNumber}
+          totalSlides={totalSlides}
         >
-          <PosterReveal exportMode={exportMode}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 700, color: '#FFE600' }}>
-              {slide.eyebrow}
-            </div>
-            <div
-              style={{
-                fontFamily: 'var(--font-brutal)',
-                fontSize: 44,
-                lineHeight: 0.96,
-                color: '#CCFF00',
-                textShadow: '4px 4px 0 #0C0C0F',
-                marginTop: 8,
-                textTransform: 'uppercase',
-              }}
-            >
-              {data.peakMonth.label}
-            </div>
-            <div style={{ fontSize: 15, fontWeight: 800, marginTop: 6, color: '#F3F0E8' }}>
-              {formatNumberRu(data.peakMonth.count)} сообщений · {data.peakMonth.sharePercent}% всего года
-            </div>
+          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 4 }}>
+            <PosterHeadline fontSize={data.peakMonth.label.length > 7 ? 48 : 58}>
+              {data.peakMonth.label.toUpperCase()}
+            </PosterHeadline>
           </PosterReveal>
 
-          {/* 12-month skyline */}
-          <PosterReveal delay={0.14} exportMode={exportMode}>
+          <PosterReveal delay={0.1} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
             <div
               style={{
-                background: '#0C0C0F',
-                borderRadius: 20,
-                padding: '18px 12px 14px',
-                display: 'flex',
-                alignItems: 'flex-end',
-                justifyContent: 'space-between',
-                gap: 5,
-                height: 220,
+                background: 'rgba(255,255,255,0.45)',
+                border: '1.5px solid rgba(20,11,41,0.18)',
+                borderRadius: 18,
+                padding: '14px 10px 10px',
               }}
             >
-              {data.monthlyCounts.map((m) => {
-                const isPeak = m.monthKey === data.peakMonth.monthKey;
-                const pct = Math.max(8, Math.round((m.total / maxM) * 145));
-                return (
-                  <div
-                    key={m.monthKey}
-                    style={{
-                      flex: 1,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      gap: 6,
-                    }}
-                  >
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 116 }}>
+                {data.monthlyCounts.map((m) => {
+                  const pct = Math.max(10, Math.round((m.total / maxM) * 100));
+                  const isPeak = m.monthKey === data.peakMonth.monthKey;
+                  return (
                     <div
+                      key={m.monthKey}
                       style={{
-                        width: '100%',
-                        height: pct,
-                        borderRadius: 6,
-                        background: isPeak ? '#CCFF00' : 'rgba(243,240,232,0.3)',
-                      }}
-                    />
-                    <span
-                      style={{
-                        fontFamily: 'var(--font-mono)',
-                        fontSize: 8.5,
-                        color: isPeak ? '#CCFF00' : 'rgba(243,240,232,0.6)',
-                        fontWeight: isPeak ? 800 : 500,
+                        flex: 1,
+                        height: '100%',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'flex-end',
+                        alignItems: 'center',
+                        gap: 4,
                       }}
                     >
-                      {m.shortLabel.slice(0, 1)}
-                    </span>
-                  </div>
-                );
-              })}
+                      <div
+                        style={{
+                          width: '100%',
+                          height: `${pct}%`,
+                          borderRadius: '4px 4px 2px 2px',
+                          background: isPeak ? '#140B29' : 'rgba(20,11,41,0.28)',
+                        }}
+                      />
+                      <span
+                        style={{
+                          fontFamily: 'var(--font-mono)',
+                          fontSize: 8.5,
+                          fontWeight: isPeak ? 800 : 600,
+                          opacity: isPeak ? 1 : 0.72,
+                        }}
+                      >
+                        {m.shortLabel.slice(0, 3)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </PosterReveal>
 
-          <PosterReveal delay={0.22} exportMode={exportMode}>
-            <MarqueeBanner
-              text={`ПИК В ${data.peakMonth.label.toUpperCase()} · ${formatNumberRu(data.peakMonth.count)} СООБЩЕНИЙ`}
-              bg="#0C0C0F"
-              fg="#CCFF00"
-              exportMode={exportMode}
-            />
+          <PosterReveal delay={0.18} exportMode={exportMode}>
+            <PosterPunchline>
+              {formatNumberRu(data.peakMonth.count)} сообщений за месяц — это {data.peakMonth.sharePercent}%
+              всего года в одном месяце.
+            </PosterPunchline>
           </PosterReveal>
-        </div>
+        </LuminousPosterShell>
       );
     }
 
     case 'peak-day': {
-      const showMedia =
-        Boolean(data.liveMedia?.enabled) &&
+      const peakPhoto =
+        data.liveMedia?.enabled &&
         config.privacyMode !== 'no-quotes' &&
-        config.privacyMode !== 'stats-only';
-      // Only show a photo on Peak Day if an approved photo actually came from that exact day
-      const peakPhoto = showMedia
-        ? data.liveMedia?.photos.find(
-            (p) => p.selected !== false && p.dateKey === data.peakDay.dateKey
-          )
-        : undefined;
+        config.privacyMode !== 'stats-only'
+          ? data.liveMedia.photos.find((p) => p.selected !== false && p.dateKey === data.peakDay.dateKey) ||
+            data.liveMedia.photos.find((p) => p.selected !== false && p.isHero)
+          : undefined;
 
       return (
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: '100%',
-            background: '#0D0D12',
-            color: '#F3F0E8',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            padding: '58px 22px 64px',
-            overflow: 'hidden',
-          }}
+        <LuminousPosterShell
+          theme="lime"
+          tag="безумный день"
+          slideNumber={slideNumber}
+          totalSlides={totalSlides}
         >
-          <CornerTargetRings ringColor="rgba(255,46,23,0.34)" strokeWidth={10} />
-
-          {peakPhoto && (
-            <div
-              style={{
-                position: 'absolute',
-                right: 18,
-                top: 66,
-                width: 94,
-                background: '#F3F0E8',
-                padding: '4px 4px 14px',
-                borderRadius: 7,
-                transform: 'rotate(5deg)',
-                border: '2px solid #0C0C0F',
-                boxShadow: '4px 6px 0 #CCFF00',
-                zIndex: 2,
-              }}
-            >
-              <img
-                src={peakPhoto.url}
-                alt={peakPhoto.dateLabel}
-                style={{
-                  width: '100%',
-                  height: 78,
-                  objectFit: 'cover',
-                  borderRadius: 3,
-                  display: 'block',
-                }}
-              />
+          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 4 }}>
+            <PosterHeadline fontSize={62}>
+              {data.peakDay.total}
+            </PosterHeadline>
+            <div style={{ textAlign: 'center', fontWeight: 800, fontSize: 15, marginTop: 2 }}>
+              {data.peakDay.dateLabel.toLowerCase()}
             </div>
+          </PosterReveal>
+
+          {peakPhoto ? (
+            <PosterReveal delay={0.12} exportMode={exportMode} style={{ position: 'relative', zIndex: 2, display: 'flex', justifyContent: 'center' }}>
+              <div
+                style={{
+                  width: 174,
+                  height: 174,
+                  borderRadius: 22,
+                  overflow: 'hidden',
+                  border: '2px solid #140B29',
+                  boxShadow: '0 14px 28px rgba(20,11,41,0.22)',
+                }}
+              >
+                <img
+                  src={peakPhoto.url}
+                  alt={data.peakDay.dateLabel}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+              </div>
+            </PosterReveal>
+          ) : data.peakDay.highlightQuote &&
+            config.privacyMode !== 'no-quotes' &&
+            config.privacyMode !== 'stats-only' ? (
+            <PosterReveal delay={0.12} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
+              <QuotePosterCard line={data.peakDay.highlightQuote} privacyMode={config.privacyMode} dark={false} />
+            </PosterReveal>
+          ) : (
+            <ChromeSculpture shape="crown" theme="lime" size={160} exportMode={exportMode} />
           )}
 
-          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-            <span
-              style={{
-                background: '#CCFF00',
-                color: '#0C0C0F',
-                fontFamily: 'var(--font-mono)',
-                fontSize: 11,
-                fontWeight: 800,
-                padding: '4px 10px',
-                borderRadius: 999,
-              }}
-            >
-              {slide.eyebrow}
-            </span>
-            <h2
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: 28,
-                lineHeight: 1.04,
-                margin: '12px 0 0',
-                color: '#CCFF00',
-                maxWidth: peakPhoto ? '68%' : '100%',
-              }}
-            >
-              {data.peakDay.dateLabel}
-            </h2>
+          <PosterReveal delay={0.2} exportMode={exportMode}>
+            <PosterPunchline>
+              сообщений за одни сутки: {personA.shortName} ({data.peakDay.personA}) ×{' '}
+              {personB.shortName} ({data.peakDay.personB}). день, когда чат кипел.
+            </PosterPunchline>
           </PosterReveal>
-
-          <PosterReveal delay={0.12} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-            <div
-              style={{
-                fontFamily: 'var(--font-brutal)',
-                fontSize: 72,
-                lineHeight: 0.9,
-                color: '#F3F0E8',
-              }}
-            >
-              <AnimatedNumber value={data.peakDay.total} exportMode={exportMode} />
-            </div>
-            <div style={{ fontSize: 15, fontWeight: 700, marginTop: 6, color: '#00C4FF' }}>
-              сообщений за одни сутки!
-            </div>
-            <div style={{ fontSize: 13, marginTop: 6, opacity: 0.75 }}>
-              {personA.shortName}: {formatNumberRu(data.peakDay.personA)} · {personB.shortName}:{' '}
-              {formatNumberRu(data.peakDay.personB)}
-            </div>
-          </PosterReveal>
-
-          <PosterReveal delay={0.2} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-            {data.peakDay.highlightQuote ? (
-              <QuotePosterCard
-                line={data.peakDay.highlightQuote}
-                privacyMode={config.privacyMode}
-                accent="#CCFF00"
-                dark
-              />
-            ) : (
-              <div style={{ fontSize: 13, opacity: 0.7 }}>
-                В этот день телефон практически не остывал от уведомлений.
-              </div>
-            )}
-          </PosterReveal>
-        </div>
+        </LuminousPosterShell>
       );
     }
 

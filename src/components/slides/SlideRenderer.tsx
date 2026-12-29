@@ -6,15 +6,18 @@ import { renderSlidePart3 } from './SlidesPart3';
 export function SlideRenderer({
   slide,
   data,
+  slideNumber,
+  totalSlides,
   exportMode = false,
 }: {
   slide: StorySlideDescriptor;
   data: ChatAnalyticsResult;
+  slideNumber?: number;
+  totalSlides?: number;
   exportMode?: boolean;
 }) {
   return (
     <div
-      className="poster-grain"
       style={{
         width: '100%',
         height: '100%',
@@ -23,9 +26,9 @@ export function SlideRenderer({
         userSelect: 'none',
       }}
     >
-      {renderSlidePart1({ slide, data, exportMode }) ??
-        renderSlidePart2({ slide, data, exportMode }) ??
-        renderSlidePart3({ slide, data, exportMode })}
+      {renderSlidePart1({ slide, data, slideNumber, totalSlides, exportMode }) ??
+        renderSlidePart2({ slide, data, slideNumber, totalSlides, exportMode }) ??
+        renderSlidePart3({ slide, data, slideNumber, totalSlides, exportMode })}
     </div>
   );
 }

@@ -434,6 +434,11 @@ export interface ChatAnalyticsResult {
   contrasts: StyleContrast[];
   funFacts: FunFact[];
   liveMedia?: LiveMediaBundle;
+  archetypeTitle?: {
+    tag: string;
+    title: string;
+    lines: string[];
+  };
   methodologyNotes: Record<string, string>;
 }
 
@@ -454,6 +459,7 @@ export interface StorySlideDescriptor {
     | 'night-talks'
     | 'speed-and-initiator'
     | 'voice-vs-circles'
+    | 'edits-and-rewrites'
     | 'media-battle'
     | 'photo-gallery'
     | 'favorite-emojis'
@@ -466,6 +472,7 @@ export interface StorySlideDescriptor {
     | 'topics'
     | 'contrasts'
     | 'nominations'
+    | 'archetype-title'
     | 'fun-facts'
     | 'finale'
     | 'summary-poster';

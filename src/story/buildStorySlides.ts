@@ -6,12 +6,13 @@ const SHORT_MODE_KINDS = new Set<StorySlideDescriptor['kind']>([
   'who-talks-more',
   'peak-day',
   'night-talks',
+  'voice-vs-circles',
+  'edits-and-rewrites',
   'photo-gallery',
   'phrase-of-year',
   'funny-dialogues',
   'warm-moments',
-  'nominations',
-  'finale',
+  'archetype-title',
   'summary-poster',
 ]);
 
@@ -46,6 +47,7 @@ export function buildStorySlides(
     analytics.personB.voiceCount +
     analytics.personA.videoCircleCount +
     analytics.personB.videoCircleCount;
+  const totalEdited = analytics.personA.editedCount + analytics.personB.editedCount;
   const totalBursts = analytics.personA.burstCount + analytics.personB.burstCount;
 
   const slides: StorySlideDescriptor[] = [
@@ -169,6 +171,17 @@ export function buildStorySlides(
       themeBg: '#1C0E28',
       themeFg: '#F3F0E8',
       accent: '#CCFF00',
+    });
+  }
+
+  if (totalEdited >= 6) {
+    slides.push({
+      id: 'edits-and-rewrites',
+      kind: 'edits-and-rewrites',
+      eyebrow: 'кнопка изменить',
+      themeBg: '#290B58',
+      themeFg: '#FFFBF2',
+      accent: '#FF9E3B',
     });
   }
 
@@ -351,6 +364,14 @@ export function buildStorySlides(
       themeBg: '#8B6EFF',
       themeFg: '#0C0C0F',
       accent: '#CCFF00',
+    },
+    {
+      id: 'archetype-title',
+      kind: 'archetype-title',
+      eyebrow: analytics.archetypeTitle?.tag || 'звание года • 2026',
+      themeBg: '#1640F2',
+      themeFg: '#FFFFFF',
+      accent: '#73F2E8',
     },
     {
       id: 'finale',

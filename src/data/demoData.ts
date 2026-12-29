@@ -220,6 +220,9 @@ export function buildDemoTelegramExport(): RawTelegramExport {
       if (typeof text === 'string' && text.length > 0 && rand() < 0.04) {
         text = [text, ' ', { type: 'custom_emoji', text: '🔥' }];
       }
+      if (typeof text === 'string' && text.length > 8 && rand() < 0.035) {
+        extra.edited = iso.slice(0, 19);
+      }
 
       pushMsg(from, fromId, iso, text, extra);
     }

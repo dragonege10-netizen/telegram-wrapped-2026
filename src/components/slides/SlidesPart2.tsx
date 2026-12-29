@@ -2,22 +2,36 @@ import { useRef, useState } from 'react';
 import {
   formatDurationRu,
   formatNumberRu,
+  maskQuoteForPrivacy,
   pluralizeRu,
 } from '../../utils/formatters';
 import {
   AnimatedNumber,
-  CornerTargetRings,
-  EditorialSwirlBackdrop,
-  FlutedWave,
+  ChromeSculpture,
+  LuminousPosterShell,
+  PosterHeadline,
+  PosterPunchline,
   PosterReveal,
   QuotePosterCard,
 } from './PosterPrimitives';
 import type { SlideRenderProps } from './SlidesPart1';
 
-function VoiceAndCirclesSlide({ slide, data, exportMode = false }: SlideRenderProps) {
+function VoiceAndCirclesSlide({
+  data,
+  slideNumber,
+  totalSlides,
+  exportMode = false,
+}: SlideRenderProps) {
   const { personA, personB, config } = data;
+  const totalCircles = personA.videoCircleCount + personB.videoCircleCount;
+  const totalVoices = personA.voiceCount + personB.voiceCount;
+  const heroCount = totalCircles >= 5 ? totalCircles : totalVoices;
+  const heroUnit =
+    totalCircles >= 5
+      ? pluralizeRu(heroCount, 'кружок отправлен', 'кружка отправлено', 'кружков отправлено')
+      : pluralizeRu(heroCount, 'голосовое записано', 'голосовых записано', 'голосовых записано');
   const totalMinutes = Math.max(1, Math.round(data.totalVoiceAndCirclesSeconds / 60));
-  const podcastEpisodes = Math.max(1, Math.round(totalMinutes / 22));
+
   const showPersonalMedia =
     Boolean(data.liveMedia?.enabled) &&
     config.privacyMode !== 'no-quotes' &&
@@ -51,1043 +65,574 @@ function VoiceAndCirclesSlide({ slide, data, exportMode = false }: SlideRenderPr
   };
 
   return (
-    <div
-      style={{
-        position: 'relative',
-        width: '100%',
-        height: '100%',
-        background: '#180B26',
-        color: '#F3F0E8',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        padding: '58px 22px 64px',
-        overflow: 'hidden',
-      }}
+    <LuminousPosterShell
+      theme="mint"
+      tag={totalCircles >= 5 ? 'видеосообщения' : 'голосовые'}
+      slideNumber={slideNumber}
+      totalSlides={totalSlides}
     >
-      <FlutedWave colors={['#CCFF00', '#00C4FF', '#8B6EFF']} height="22%" />
-
-      <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-        <span
-          style={{
-            display: 'inline-block',
-            background: '#0C0C0F',
-            color: '#CCFF00',
-            fontFamily: 'var(--font-mono)',
-            fontSize: 11,
-            fontWeight: 800,
-            padding: '4px 10px',
-            borderRadius: 999,
-          }}
-        >
-          {slide.eyebrow}
-        </span>
-        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 25, lineHeight: 1.06, margin: '8px 0 0' }}>
-          Ваш личный видео-подкаст
-        </h2>
+      <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 4 }}>
+        <PosterHeadline fontSize={74}>
+          <AnimatedNumber value={heroCount} exportMode={exportMode} />
+        </PosterHeadline>
       </PosterReveal>
 
-      <PosterReveal delay={0.1} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-        <div
-          style={{
-            fontFamily: 'var(--font-brutal)',
-            fontSize: 58,
-            lineHeight: 0.92,
-            color: '#CCFF00',
-            textShadow: '4px 4px 0 #0C0C0F',
-          }}
-        >
-          {formatDurationRu(data.totalVoiceAndCirclesSeconds)}
-        </div>
-        <div style={{ fontSize: 13.5, fontWeight: 700, marginTop: 8 }}>
-          живого голоса и кружочков — это примерно{' '}
-          <span style={{ color: '#00C4FF' }}>
-            {podcastEpisodes} {pluralizeRu(podcastEpisodes, 'серия', 'серии', 'серий')}
-          </span>{' '}
-          сериала!
-        </div>
+      <div style={{ position: 'relative', zIndex: 2 }}>
+        <ChromeSculpture
+          shape="play-circle"
+          theme="mint"
+          size={circles.length > 0 || voice ? 132 : 172}
+          exportMode={exportMode}
+        />
 
         {(circles.length > 0 || voice) && (
-          <div style={{ marginTop: 12, display: 'grid', gap: 10 }}>
-            {circles.length > 0 && (
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-                {circles.map((c) => {
-                  const isPlaying = !exportMode && playingCircleId === c.id && c.videoUrl;
-                  return (
-                    <div key={c.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                      <button
-                        type="button"
-                        data-no-tap
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (c.videoUrl) setPlayingCircleId(isPlaying ? null : c.id);
-                        }}
-                        title={`${c.authorName} · ${c.dateLabel} · ${c.reason}`}
-                        style={{
-                          width: 74,
-                          height: 74,
-                          borderRadius: 999,
-                          padding: 0,
-                          border: isPlaying ? '3px solid #FF2B8E' : '3px solid #CCFF00',
-                          overflow: 'hidden',
-                          background: '#0C0C0F',
-                          cursor: c.videoUrl ? 'pointer' : 'default',
-                          position: 'relative',
-                          boxShadow: '0 8px 18px rgba(0,0,0,0.45)',
-                        }}
-                      >
-                        {isPlaying ? (
-                          <video
-                            src={c.videoUrl}
-                            autoPlay
-                            loop
-                            playsInline
-                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                          />
-                        ) : c.thumbUrl ? (
-                          <>
-                            <img
-                              src={c.thumbUrl}
-                              alt={c.dateLabel}
-                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                            />
-                            {c.videoUrl && !exportMode && (
-                              <span
-                                style={{
-                                  position: 'absolute',
-                                  right: 4,
-                                  bottom: 4,
-                                  background: 'rgba(12,12,15,0.85)',
-                                  color: '#CCFF00',
-                                  borderRadius: 999,
-                                  padding: '2px 5px',
-                                  fontSize: 9,
-                                  fontWeight: 800,
-                                }}
-                              >
-                                ▶
-                              </span>
-                            )}
-                          </>
-                        ) : null}
-                      </button>
-                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, color: 'rgba(243,240,232,0.78)' }}>
-                        {c.authorName} · {c.dateLabel}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 10, marginTop: 6, flexWrap: 'wrap' }}>
+            {circles.map((c) => {
+              const isPlaying = !exportMode && playingCircleId === c.id && c.videoUrl;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  data-no-tap
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (c.videoUrl) setPlayingCircleId(isPlaying ? null : c.id);
+                  }}
+                  title={`${c.authorName} · ${c.dateLabel} · ${c.reason}`}
+                  style={{
+                    width: 54,
+                    height: 54,
+                    borderRadius: 999,
+                    padding: 0,
+                    border: isPlaying ? '2.5px solid #D90B6C' : '2px solid #120C28',
+                    overflow: 'hidden',
+                    background: '#120C28',
+                    cursor: c.videoUrl ? 'pointer' : 'default',
+                    position: 'relative',
+                  }}
+                >
+                  {isPlaying ? (
+                    <video
+                      src={c.videoUrl}
+                      autoPlay
+                      loop
+                      playsInline
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  ) : c.thumbUrl ? (
+                    <img
+                      src={c.thumbUrl}
+                      alt={c.dateLabel}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <span style={{ color: '#FFF', fontSize: 18 }}>▶</span>
+                  )}
+                </button>
+              );
+            })}
             {voice && !exportMode && (
               <button
                 type="button"
                 data-no-tap
                 onClick={toggleVoice}
                 style={{
-                  alignSelf: 'flex-start',
-                  background: playingVoice ? '#CCFF00' : 'rgba(255,255,255,0.1)',
-                  color: playingVoice ? '#0C0C0F' : '#F3F0E8',
-                  border: '1.5px solid rgba(204,255,0,0.5)',
+                  background: playingVoice ? '#120C28' : 'rgba(255,255,255,0.65)',
+                  color: playingVoice ? '#62FDE2' : '#120C28',
+                  border: '1.5px solid #120C28',
                   borderRadius: 999,
-                  padding: '8px 14px',
-                  fontSize: 12,
+                  padding: '6px 12px',
+                  fontSize: 11.5,
                   fontWeight: 800,
                   cursor: 'pointer',
                 }}
               >
-                {playingVoice
-                  ? '⏸ Пауза голосового'
-                  : `▶ Послушать ГС (${voice.authorName}, ${formatDurationRu(voice.durationSeconds)})`}
+                {playingVoice ? '❚❚ пауза' : `▶ гс ${formatDurationRu(voice.durationSeconds)}`}
               </button>
             )}
           </div>
         )}
+      </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 12 }}>
-          <div style={{ background: 'rgba(255,255,255,0.08)', border: '1.5px solid rgba(0,196,255,0.35)', borderRadius: 14, padding: '10px 12px' }}>
-            <div style={{ fontSize: 12, fontWeight: 800, color: '#00C4FF' }}>{personA.shortName}</div>
-            <div style={{ fontSize: 12.5, marginTop: 4 }}>🎙️ {personA.voiceCount} ГС · 🎥 {personA.videoCircleCount} круж.</div>
-          </div>
-          <div style={{ background: 'rgba(255,255,255,0.08)', border: '1.5px solid rgba(255,43,142,0.35)', borderRadius: 14, padding: '10px 12px' }}>
-            <div style={{ fontSize: 12, fontWeight: 800, color: '#FF2B8E' }}>{personB.shortName}</div>
-            <div style={{ fontSize: 12.5, marginTop: 4 }}>🎙️ {personB.voiceCount} ГС · 🎥 {personB.videoCircleCount} круж.</div>
-          </div>
-        </div>
+      <PosterReveal delay={0.18} exportMode={exportMode}>
+        <PosterPunchline>
+          {heroUnit} за год — всего на {totalMinutes}{' '}
+          {pluralizeRu(totalMinutes, 'минуту', 'минуты', 'минут')}.{' '}
+          {totalCircles >= 5 ? 'в главной роли вы и потолок.' : 'ваш личный подкаст для двоих.'}
+        </PosterPunchline>
       </PosterReveal>
-
-      <PosterReveal delay={0.22} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-        <div style={{ fontSize: 12, opacity: 0.78 }}>
-          {data.totalCallsCount > 0
-            ? `Плюс ${data.totalCallsCount} созвонов в Telegram ещё на ${formatDurationRu(data.totalCallsSeconds)}`
-            : 'Кружочки и голосовые — лучший способ передать живую интонацию.'}
-        </div>
-      </PosterReveal>
-    </div>
+    </LuminousPosterShell>
   );
 }
 
-function MediaBattleSlide({ slide, data, exportMode = false }: SlideRenderProps) {
-  const { personA, personB, config } = data;
-  const showPersonalMedia =
-    Boolean(data.liveMedia?.enabled) &&
-    config.privacyMode !== 'no-quotes' &&
-    config.privacyMode !== 'stats-only';
-  const stickers = showPersonalMedia ? data.liveMedia?.stickers.slice(0, 4) || [] : [];
-
-  return (
-    <div
-      style={{
-        position: 'relative',
-        width: '100%',
-        height: '100%',
-        background: '#170B22',
-        color: '#F3F0E8',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        padding: '58px 22px 64px',
-        overflow: 'hidden',
-      }}
-    >
-      <FlutedWave colors={['#FF6B00', '#FF2B8E', '#8B6EFF']} height="24%" />
-
-      <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-        <span
-          style={{
-            background: '#FF6B00',
-            color: '#0C0C0F',
-            fontFamily: 'var(--font-mono)',
-            fontSize: 11,
-            fontWeight: 800,
-            padding: '4px 10px',
-            borderRadius: 999,
-          }}
-        >
-          {slide.eyebrow}
-        </span>
-        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 24, margin: '8px 0 0', lineHeight: 1.08 }}>
-          Больше, чем просто текст
-        </h2>
-      </PosterReveal>
-
-      <PosterReveal delay={0.12} exportMode={exportMode} style={{ position: 'relative', zIndex: 2, display: 'grid', gap: 8 }}>
-        {[
-          {
-            label: '🎙️ Голосовые',
-            a: `${personA.voiceCount}`,
-            b: `${personB.voiceCount}`,
-            sub: `Всего: ${formatDurationRu(personA.voiceSeconds + personB.voiceSeconds)}`,
-          },
-          {
-            label: '🎥 Кружочки',
-            a: `${personA.videoCircleCount}`,
-            b: `${personB.videoCircleCount}`,
-            sub: `Всего: ${formatDurationRu(personA.videoCircleSeconds + personB.videoCircleSeconds)}`,
-          },
-          {
-            label: '📸 Фотографии',
-            a: `${personA.photoCount}`,
-            b: `${personB.photoCount}`,
-            sub: `Видеофайлы: ${personA.videoFileCount + personB.videoFileCount}`,
-          },
-          {
-            label: '🎭 Стикеры',
-            a: `${personA.stickerCount}`,
-            b: `${personB.stickerCount}`,
-            sub: data.totalCallsCount > 0 ? `Звонков: ${data.totalCallsCount}` : 'Безмолвные эмоции',
-          },
-        ].map((row) => (
-          <div
-            key={row.label}
-            style={{
-              background: 'rgba(12,12,15,0.68)',
-              border: '1.5px solid rgba(255,255,255,0.14)',
-              borderRadius: 15,
-              padding: '9px 13px',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 700, fontSize: 13.5 }}>
-              <span>{row.label}</span>
-              <span style={{ fontFamily: 'var(--font-mono)', color: '#CCFF00', fontSize: 12.5 }}>
-                {personA.shortName}: {row.a} · {personB.shortName}: {row.b}
-              </span>
-            </div>
-            <div style={{ fontSize: 11, opacity: 0.68, marginTop: 2 }}>{row.sub}</div>
-          </div>
-        ))}
-
-        {stickers.length > 0 && (
-          <div
-            style={{
-              background: 'rgba(255,255,255,0.08)',
-              border: '1.5px solid rgba(255,230,0,0.4)',
-              borderRadius: 14,
-              padding: '7px 12px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 8,
-            }}
-          >
-            <span style={{ fontSize: 11.5, fontWeight: 800, color: '#FFE600' }}>Ваши стикеры:</span>
-            <div style={{ display: 'flex', gap: 8 }}>
-              {stickers.map((st, idx) => (
-                <img
-                  key={idx}
-                  src={st.url}
-                  alt={st.emoji}
-                  style={{ width: 34, height: 34, objectFit: 'contain' }}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-      </PosterReveal>
-
-      <PosterReveal delay={0.22} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-        <div style={{ fontSize: 12, color: '#FFE600', fontWeight: 700 }}>
-          Аудио и кружочков на {formatDurationRu(data.totalVoiceAndCirclesSeconds)} — целый мини-подкаст!
-        </div>
-      </PosterReveal>
-    </div>
-  );
-}
-
-export function renderSlidePart2({ slide, data, exportMode = false }: SlideRenderProps) {
+export function renderSlidePart2({
+  slide,
+  data,
+  slideNumber,
+  totalSlides,
+  exportMode = false,
+}: SlideRenderProps) {
   const { personA, personB, config } = data;
 
   switch (slide.kind) {
     case 'night-talks':
       return (
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: '100%',
-            background: '#08091A',
-            color: '#F3F0E8',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            padding: '58px 22px 64px',
-            overflow: 'hidden',
-          }}
+        <LuminousPosterShell
+          theme="violet"
+          tag="ночные разговоры"
+          slideNumber={slideNumber}
+          totalSlides={totalSlides}
         >
-          {/* Starfield dots */}
-          <svg
-            viewBox="0 0 360 640"
-            style={{
-              position: 'absolute',
-              inset: 0,
-              width: '100%',
-              height: '100%',
-              opacity: 0.5,
-              pointerEvents: 'none',
-            }}
-          >
-            {[
-              [40, 80, 2], [290, 95, 2.5], [180, 140, 1.5], [70, 260, 2], [310, 290, 2.5],
-              [45, 420, 1.8], [320, 490, 2], [130, 560, 2.2],
-            ].map(([cx, cy, r], i) => (
-              <circle key={i} cx={cx} cy={cy} r={r} fill="#CCFF00" />
-            ))}
-            <circle cx="290" cy="130" r="38" fill="#8B6EFF" opacity="0.22" />
-          </svg>
-
-          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#8B6EFF' }}>
-              {slide.eyebrow} · 00:00 — 06:00
-            </div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 28, lineHeight: 1.06, margin: '8px 0 0' }}>
-              Когда город спит, чат просыпается
-            </h2>
-          </PosterReveal>
-
-          <PosterReveal delay={0.12} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-            <div
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: 64,
-                fontWeight: 900,
-                color: '#CCFF00',
-                lineHeight: 0.95,
-              }}
-            >
+          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 4 }}>
+            <PosterHeadline fontSize={74}>
               <AnimatedNumber value={data.nightTalks.totalNightMessages} exportMode={exportMode} />
-            </div>
-            <div style={{ fontSize: 14, marginTop: 6, color: 'rgba(243,240,232,0.8)' }}>
-              ночных сообщений ({data.nightTalks.sharePercent}% от всех) · Главная сова:{' '}
-              <strong style={{ color: '#8B6EFF' }}>{data.nightTalks.nightInitiatorName}</strong>
-            </div>
+            </PosterHeadline>
           </PosterReveal>
 
-          <PosterReveal delay={0.22} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-            {data.nightTalks.latestQuote ? (
-              <div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#CCFF00', marginBottom: 6 }}>
-                  САМОЕ ПОЗДНЕЕ В {data.nightTalks.latestMessageTime} ({data.nightTalks.latestMessageDate})
-                </div>
-                <QuotePosterCard
-                  line={data.nightTalks.latestQuote}
-                  privacyMode={config.privacyMode}
-                  accent="#8B6EFF"
-                  dark
-                />
-              </div>
-            ) : (
-              <div style={{ fontSize: 13.5, opacity: 0.78 }}>
-                Вы берегли сон, но ночные искры всё равно случались!
-              </div>
-            )}
+          <ChromeSculpture shape="moon" theme="violet" size={166} exportMode={exportMode} />
+
+          <PosterReveal delay={0.18} exportMode={exportMode}>
+            <PosterPunchline>
+              ночных сообщений с 00:00 до 06:00 ({data.nightTalks.sharePercent}% года). самая
+              глубокая реплика в {data.nightTalks.latestMessageTime} от {data.nightTalks.nightInitiatorName}.
+            </PosterPunchline>
           </PosterReveal>
-        </div>
+        </LuminousPosterShell>
       );
 
     case 'speed-and-initiator': {
-      const faster =
-        (personA.medianReplySeconds ?? 99999) <= (personB.medianReplySeconds ?? 99999)
-          ? personA
-          : personB;
-      const starter =
+      const initWinner =
         personA.conversationStarts >= personB.conversationStarts ? personA : personB;
+      const faster =
+        personA.medianReplySeconds !== null && personB.medianReplySeconds !== null
+          ? personA.medianReplySeconds <= personB.medianReplySeconds
+            ? personA
+            : personB
+          : personA;
 
       return (
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: '100%',
-            background: '#00C4FF',
-            color: '#0C0C0F',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            padding: '58px 22px 64px',
-            overflow: 'hidden',
-          }}
+        <LuminousPosterShell
+          theme="tangerine"
+          tag="реакция и старт"
+          slideNumber={slideNumber}
+          totalSlides={totalSlides}
         >
-          <PosterReveal exportMode={exportMode}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 700 }}>
-              {slide.eyebrow}
-            </div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 27, lineHeight: 1.06, margin: '6px 0 0' }}>
-              Рефлексы и инициатива
-            </h2>
+          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 4 }}>
+            <PosterHeadline fontSize={44}>КТО ПЕРВЫМ</PosterHeadline>
           </PosterReveal>
 
-          <PosterReveal delay={0.12} exportMode={exportMode} style={{ display: 'grid', gap: 12 }}>
+          <PosterReveal delay={0.1} exportMode={exportMode} style={{ position: 'relative', zIndex: 2, display: 'grid', gap: 11 }}>
             <div
               style={{
-                background: '#0C0C0F',
-                color: '#F3F0E8',
+                background: 'rgba(255,255,255,0.5)',
+                border: '1.5px solid rgba(20,11,41,0.2)',
                 borderRadius: 18,
-                padding: 16,
+                padding: '13px 14px',
               }}
             >
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#CCFF00', marginBottom: 4 }}>
-                СКОРОСТЬ ОТВЕТА (МЕДИАНА)
+              <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', fontWeight: 700, opacity: 0.72 }}>
+                начинает диалог после паузы ≥ 4ч
               </div>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 800, marginBottom: 8 }}>
-                {faster.shortName} отвечает быстрее!
+              <div style={{ fontFamily: 'var(--font-poster)', fontSize: 32, lineHeight: 1.05, marginTop: 4 }}>
+                {initWinner.shortName.toUpperCase()}
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13.5 }}>
-                <span>
-                  {personA.shortName}: <strong>{formatDurationRu(personA.medianReplySeconds)}</strong>
-                </span>
-                <span>
-                  {personB.shortName}: <strong>{formatDurationRu(personB.medianReplySeconds)}</strong>
-                </span>
+              <div style={{ fontSize: 12.5, fontWeight: 700, marginTop: 5 }}>
+                {personA.shortName}: {personA.conversationStarts}× · {personB.shortName}: {personB.conversationStarts}×
               </div>
             </div>
 
             <div
               style={{
-                background: '#F3F0E8',
-                color: '#0C0C0F',
-                border: '2px solid #0C0C0F',
+                background: '#140B29',
+                color: '#FFFBF2',
                 borderRadius: 18,
-                padding: 16,
-                boxShadow: '5px 5px 0 #0C0C0F',
+                padding: '13px 14px',
               }}
             >
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 700, marginBottom: 4 }}>
-                ИНИЦИАТОР ПОСЛЕ ПАУЗЫ ≥ 4 ЧАСОВ
+              <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', fontWeight: 700, color: '#FFB443' }}>
+                медиана ответа в активной беседе
               </div>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: 21, fontWeight: 800, marginBottom: 8 }}>
-                {starter.shortName} пишет первым чаще
+              <div style={{ fontFamily: 'var(--font-poster)', fontSize: 32, lineHeight: 1.05, marginTop: 4 }}>
+                {faster.shortName.toUpperCase()} · {formatDurationRu(faster.medianReplySeconds)}
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13.5, fontWeight: 700 }}>
-                <span>
-                  {personA.shortName}: {personA.conversationStarts}×
-                </span>
-                <span>
-                  {personB.shortName}: {personB.conversationStarts}×
-                </span>
+              <div style={{ fontSize: 12, opacity: 0.78, marginTop: 5 }}>
+                {personA.shortName}: {formatDurationRu(personA.medianReplySeconds)} · {personB.shortName}:{' '}
+                {formatDurationRu(personB.medianReplySeconds)}
               </div>
             </div>
           </PosterReveal>
 
-          <PosterReveal delay={0.22} exportMode={exportMode}>
-            <div style={{ fontSize: 12, fontWeight: 600, opacity: 0.85 }}>
-              Вопросы за период: {personA.shortName} ({formatNumberRu(personA.questionCount)}) vs{' '}
-              {personB.shortName} ({formatNumberRu(personB.questionCount)})
-            </div>
+          <PosterReveal delay={0.18} exportMode={exportMode}>
+            <PosterPunchline>
+              {faster.shortName} держит телефон ближе всего, а {initWinner.shortName} чаще приносит
+              новости первым.
+            </PosterPunchline>
           </PosterReveal>
-        </div>
+        </LuminousPosterShell>
       );
     }
 
     case 'voice-vs-circles':
-      return <VoiceAndCirclesSlide slide={slide} data={data} exportMode={exportMode} />;
+      return (
+        <VoiceAndCirclesSlide
+          slide={slide}
+          data={data}
+          slideNumber={slideNumber}
+          totalSlides={totalSlides}
+          exportMode={exportMode}
+        />
+      );
 
-    case 'media-battle':
-      return <MediaBattleSlide slide={slide} data={data} exportMode={exportMode} />;
+    case 'edits-and-rewrites': {
+      const totalEdited = personA.editedCount + personB.editedCount;
+      const editLeader = personA.editedCount >= personB.editedCount ? personA : personB;
+      return (
+        <LuminousPosterShell
+          theme="violet"
+          tag="кнопка «изменить»"
+          slideNumber={slideNumber}
+          totalSlides={totalSlides}
+        >
+          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 4 }}>
+            <PosterHeadline fontSize={78}>
+              <AnimatedNumber value={totalEdited} exportMode={exportMode} />
+            </PosterHeadline>
+          </PosterReveal>
+
+          <ChromeSculpture shape="bubble" theme="violet" size={168} exportMode={exportMode} />
+
+          <PosterReveal delay={0.18} exportMode={exportMode}>
+            <PosterPunchline>
+              сообщений переписаны уже после отправки. главный перфекционист — {editLeader.shortName} (
+              {editLeader.editedCount}×). зато сколько интриги в «печатает...».
+            </PosterPunchline>
+          </PosterReveal>
+        </LuminousPosterShell>
+      );
+    }
+
+    case 'media-battle': {
+      const photosTotal = personA.photoCount + personB.photoCount;
+      const stickersTotal = personA.stickerCount + personB.stickerCount;
+      return (
+        <LuminousPosterShell
+          theme="cobalt"
+          tag="медиа и стикеры"
+          slideNumber={slideNumber}
+          totalSlides={totalSlides}
+        >
+          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 4 }}>
+            <PosterHeadline fontSize={68}>
+              <AnimatedNumber value={data.totalMediaCount} exportMode={exportMode} />
+            </PosterHeadline>
+          </PosterReveal>
+
+          <PosterReveal delay={0.1} exportMode={exportMode} style={{ position: 'relative', zIndex: 2, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div
+              style={{
+                background: 'rgba(10,18,64,0.48)',
+                border: '1.5px solid rgba(255,255,255,0.22)',
+                borderRadius: 18,
+                padding: '14px 12px',
+              }}
+            >
+              <div style={{ fontSize: 22, marginBottom: 4 }}>📸</div>
+              <div style={{ fontFamily: 'var(--font-poster)', fontSize: 38, lineHeight: 0.95 }}>
+                {formatNumberRu(photosTotal)}
+              </div>
+              <div style={{ fontSize: 11.5, opacity: 0.8, marginTop: 5 }}>
+                фото · {personA.shortName} {personA.photoCount} / {personB.shortName} {personB.photoCount}
+              </div>
+            </div>
+            <div
+              style={{
+                background: 'rgba(10,18,64,0.48)',
+                border: '1.5px solid rgba(255,255,255,0.22)',
+                borderRadius: 18,
+                padding: '14px 12px',
+              }}
+            >
+              <div style={{ fontSize: 22, marginBottom: 4 }}>🪩</div>
+              <div style={{ fontFamily: 'var(--font-poster)', fontSize: 38, lineHeight: 0.95 }}>
+                {formatNumberRu(stickersTotal)}
+              </div>
+              <div style={{ fontSize: 11.5, opacity: 0.8, marginTop: 5 }}>
+                стикеров · вместо тысячи слов
+              </div>
+            </div>
+          </PosterReveal>
+
+          <PosterReveal delay={0.18} exportMode={exportMode}>
+            <PosterPunchline>
+              файлов, фото, стикеров и кружочков улетело за год. без картинок этот чат был бы
+              совсем другим.
+            </PosterPunchline>
+          </PosterReveal>
+        </LuminousPosterShell>
+      );
+    }
 
     case 'photo-gallery': {
       const pageIdx = slide.itemIndex || 0;
-      const selectedPhotos =
-        data.liveMedia?.photos.filter((p) => p.selected !== false) || [];
+      const selectedPhotos = (data.liveMedia?.photos || []).filter((p) => p.selected !== false);
       const photos = selectedPhotos.slice(pageIdx * 4, pageIdx * 4 + 4);
-      const isDark = (slide.themeBg || '#16161B') === '#16161B';
-      return (
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: '100%',
-            background: slide.themeBg || '#16161B',
-            color: slide.themeFg || '#F3F0E8',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            padding: '58px 22px 64px',
-            overflow: 'hidden',
-          }}
-        >
-          {isDark ? (
-            <CornerTargetRings ringColor="#FFE600" strokeWidth={10} />
-          ) : (
-            <div
-              className="halftone-dots"
-              style={{
-                position: 'absolute',
-                right: -8,
-                bottom: 40,
-                width: 150,
-                height: 150,
-                color: '#FF2E17',
-                opacity: 0.35,
-                pointerEvents: 'none',
-              }}
-            />
-          )}
+      const theme = pageIdx === 0 ? 'obsidian' : 'lime';
+      const isDark = theme === 'obsidian';
 
-          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-            <span
-              style={{
-                display: 'inline-block',
-                background: isDark ? '#FFE600' : '#0C0C0F',
-                color: isDark ? '#0C0C0F' : '#FFE600',
-                fontFamily: 'var(--font-mono)',
-                fontSize: 11,
-                fontWeight: 800,
-                padding: '4px 10px',
-                borderRadius: 999,
-              }}
-            >
-              {slide.eyebrow}
-            </span>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 25, lineHeight: 1.06, margin: '8px 0 0' }}>
-              {pageIdx === 0 ? 'Лучшие кадры года' : 'И ещё яркие кадры'}
-            </h2>
+      return (
+        <LuminousPosterShell
+          theme={theme}
+          tag={pageIdx === 0 ? 'фотоальбом 2026' : 'фотоальбом · ещё'}
+          slideNumber={slideNumber}
+          totalSlides={totalSlides}
+        >
+          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 2 }}>
+            <PosterHeadline fontSize={40}>ЖИВЫЕ КАДРЫ</PosterHeadline>
           </PosterReveal>
 
           <PosterReveal
-            delay={0.12}
+            delay={0.1}
             exportMode={exportMode}
             style={{
               position: 'relative',
               zIndex: 2,
               display: 'grid',
               gridTemplateColumns: '1fr 1fr',
-              gap: 10,
+              gap: 9,
             }}
           >
-            {photos.map((p, idx) => (
+            {photos.map((p) => (
               <div
                 key={p.id}
                 style={{
-                  background: '#FFFFFF',
-                  color: '#0C0C0F',
-                  border: '2px solid #0C0C0F',
-                  borderRadius: 12,
-                  padding: '5px 5px 8px',
-                  transform: idx % 2 === 0 ? 'rotate(-1.2deg)' : 'rotate(1.2deg)',
-                  boxShadow:
-                    idx % 2 === 0
-                      ? `4px 4px 0 ${isDark ? '#FFE600' : '#FF2E17'}`
-                      : `4px 4px 0 ${isDark ? '#00C4FF' : '#0C0C0F'}`,
+                  background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.65)',
+                  border: `1.5px solid ${isDark ? 'rgba(255,255,255,0.22)' : 'rgba(20,11,41,0.22)'}`,
+                  borderRadius: 14,
+                  overflow: 'hidden',
                 }}
               >
                 <img
                   src={p.url}
                   alt={p.dateLabel}
-                  style={{
-                    width: '100%',
-                    height: 106,
-                    objectFit: 'cover',
-                    borderRadius: 7,
-                    display: 'block',
-                  }}
+                  style={{ width: '100%', height: 112, objectFit: 'cover', display: 'block' }}
                 />
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: 9.5,
-                    fontWeight: 800,
-                    marginTop: 5,
-                    padding: '0 2px',
-                  }}
-                >
-                  <span>{p.authorName}</span>
-                  <span>{p.dateLabel}</span>
-                </div>
-                {(p.caption || p.reason) && (
-                  <div
-                    style={{
-                      fontSize: 9.5,
-                      color: '#3A3A44',
-                      fontWeight: 600,
-                      marginTop: 2,
-                      padding: '0 2px',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    }}
-                  >
-                    {p.caption ? `«${p.caption}»` : p.reason}
-                  </div>
-                )}
-              </div>
-            ))}
-          </PosterReveal>
-
-          <PosterReveal delay={0.22} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-            <div style={{ fontSize: 12, fontWeight: 700 }}>
-              Всего за период: {formatNumberRu(personA.photoCount + personB.photoCount)} фотографий
-            </div>
-          </PosterReveal>
-        </div>
-      );
-    }
-
-    case 'favorite-emojis':
-      return (
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: '100%',
-            background: '#F4EAF6',
-            color: '#0C0C0F',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            padding: '58px 22px 64px',
-            overflow: 'hidden',
-          }}
-        >
-          <PosterReveal exportMode={exportMode}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 700, color: '#FF2B8E' }}>
-              {slide.eyebrow}
-            </div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 27, lineHeight: 1.06, margin: '6px 0 0' }}>
-              Главные эмоции года
-            </h2>
-          </PosterReveal>
-
-          {/* Big featured emojis */}
-          <PosterReveal delay={0.12} exportMode={exportMode}>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(3, 1fr)',
-                gap: 10,
-              }}
-            >
-              {(data.topEmojis.length > 0 ? data.topEmojis.slice(0, 6) : [{ emoji: '💬', count: data.totalMessages }]).map(
-                (item, idx) => (
-                  <div
-                    key={`${item.emoji}-${idx}`}
-                    style={{
-                      background: idx === 0 ? '#0C0C0F' : '#FFFFFF',
-                      color: idx === 0 ? '#CCFF00' : '#0C0C0F',
-                      border: '2px solid #0C0C0F',
-                      borderRadius: 18,
-                      padding: '12px 8px',
-                      textAlign: 'center',
-                      boxShadow: idx === 0 ? '4px 4px 0 #FF2B8E' : '3px 3px 0 #0C0C0F',
-                    }}
-                  >
-                    <div style={{ fontSize: 34, lineHeight: 1.1 }}>{item.emoji}</div>
-                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 800, marginTop: 4 }}>
-                      {formatNumberRu(item.count)}
+                <div style={{ padding: '5px 8px', fontSize: 10.5, fontWeight: 700, lineHeight: 1.2 }}>
+                  <div>{p.authorName} · {p.dateLabel}</div>
+                  {p.reason && (
+                    <div style={{ opacity: 0.72, fontSize: 9.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {p.reason}
                     </div>
-                  </div>
-                )
-              )}
-            </div>
-          </PosterReveal>
-
-          <PosterReveal delay={0.22} exportMode={exportMode} style={{ display: 'grid', gap: 8 }}>
-            {data.liveMedia?.enabled && data.liveMedia.stickers.length > 0 && (
-              <div
-                style={{
-                  background: '#FFFFFF',
-                  border: '2px solid #0C0C0F',
-                  borderRadius: 14,
-                  padding: '8px 12px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                }}
-              >
-                <span style={{ fontSize: 11.5, fontWeight: 800 }}>Топ стикеры:</span>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  {data.liveMedia.stickers.slice(0, 4).map((st, idx) => (
-                    <img
-                      key={idx}
-                      src={st.url}
-                      alt={st.emoji}
-                      style={{ width: 40, height: 40, objectFit: 'contain' }}
-                    />
-                  ))}
+                  )}
                 </div>
-              </div>
-            )}
-            {data.topReactions.length > 0 && (
-              <div
-                style={{
-                  background: '#FFFFFF',
-                  border: '2px solid #0C0C0F',
-                  borderRadius: 14,
-                  padding: '9px 12px',
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                }}
-              >
-                Топ-реакции на сообщения:{' '}
-                {data.topReactions.slice(0, 4).map((r) => `${r.emoji} (${r.count})`).join(' · ')}
-              </div>
-            )}
-            {data.topStickerEmojis.length > 0 && (
-              <div
-                style={{
-                  background: '#FFE600',
-                  border: '2px solid #0C0C0F',
-                  borderRadius: 14,
-                  padding: '9px 12px',
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                }}
-              >
-                Настроение стикеров:{' '}
-                {data.topStickerEmojis.slice(0, 4).map((s) => `${s.emoji} ${s.count}`).join('  ')}
-              </div>
-            )}
-          </PosterReveal>
-        </div>
-      );
-
-    case 'dict-a':
-    case 'dict-b': {
-      const person = slide.kind === 'dict-a' ? personA : personB;
-      const isA = slide.kind === 'dict-a';
-      const bg = isA ? '#F3F0E8' : '#FFE600';
-      const dotColor = isA ? '#FF2E17' : '#1E3BFF';
-
-      return (
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: '100%',
-            background: bg,
-            color: '#0C0C0F',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            padding: '58px 22px 64px',
-            overflow: 'hidden',
-          }}
-        >
-          {/* Red/Blue halftone corner dots inspired by Reference 1 ("Top Genres") */}
-          <div
-            className="halftone-dots"
-            style={{
-              position: 'absolute',
-              right: -10,
-              bottom: 40,
-              width: 150,
-              height: 170,
-              color: dotColor,
-              opacity: 0.45,
-              pointerEvents: 'none',
-            }}
-          />
-
-          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 700, color: dotColor }}>
-              {slide.eyebrow}
-            </div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 25, lineHeight: 1.06, margin: '6px 0 0' }}>
-              Фирменный лексикон: {person.shortName}
-            </h2>
-          </PosterReveal>
-
-          {/* Stacked brutalist black blocks (Reference 1!) */}
-          <PosterReveal delay={0.12} exportMode={exportMode} style={{ position: 'relative', zIndex: 2, display: 'grid', gap: 7 }}>
-            {person.topWords.slice(0, 5).map((item, idx) => (
-              <div key={item.word} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 800, fontSize: 14, width: 18 }}>
-                  {idx + 1}
-                </span>
-                <span
-                  style={{
-                    background: '#0C0C0F',
-                    color: isA ? '#F3F0E8' : '#FFE600',
-                    fontFamily: 'var(--font-display)',
-                    fontWeight: 800,
-                    fontSize: idx === 0 ? 22 : 18,
-                    padding: '5px 12px',
-                    borderRadius: 6,
-                    textTransform: 'lowercase',
-                  }}
-                >
-                  {item.word}
-                </span>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 700 }}>
-                  {item.count}×
-                </span>
               </div>
             ))}
           </PosterReveal>
 
-          <PosterReveal delay={0.22} exportMode={exportMode} style={{ position: 'relative', zIndex: 2, display: 'grid', gap: 6 }}>
-            {person.topBigrams.length > 0 && (
-              <div
-                style={{
-                  background: '#FFFFFF',
-                  border: '2px solid #0C0C0F',
-                  borderRadius: 12,
-                  padding: '8px 12px',
-                  fontSize: 12,
-                  fontWeight: 700,
-                }}
-              >
-                Любимые связки:{' '}
-                {person.topBigrams.slice(0, 3).map((b) => `«${b.phrase}»`).join(', ')}
-              </div>
-            )}
-            {person.topAddresses.length > 0 && (
-              <div
-                style={{
-                  background: '#0C0C0F',
-                  color: '#CCFF00',
-                  borderRadius: 12,
-                  padding: '8px 12px',
-                  fontSize: 12,
-                  fontWeight: 700,
-                }}
-              >
-                Характерное обращение: «{person.topAddresses[0].term}» ({person.topAddresses[0].count}×)
-              </div>
-            )}
+          <PosterReveal delay={0.18} exportMode={exportMode}>
+            <PosterPunchline>
+              отобраны по вашим реакциям, смеху и подписям прямо в чате.
+            </PosterPunchline>
           </PosterReveal>
-        </div>
+        </LuminousPosterShell>
       );
     }
 
-    case 'phrase-of-year':
+    case 'favorite-emojis': {
+      const top1 = data.topEmojis[0]?.emoji || '❤️';
       return (
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: '100%',
-            background: '#0C0C10',
-            color: '#F3F0E8',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            padding: '58px 22px 64px',
-            overflow: 'hidden',
-          }}
+        <LuminousPosterShell
+          theme="plum"
+          tag="язык эмоций"
+          slideNumber={slideNumber}
+          totalSlides={totalSlides}
         >
-          <EditorialSwirlBackdrop lineColor="#F3F0E8" accentColor="#CCFF00" opacity={0.36} />
-
-          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-            <span
-              style={{
-                display: 'inline-block',
-                background: '#CCFF00',
-                color: '#0C0C0F',
-                fontFamily: 'var(--font-mono)',
-                fontSize: 11,
-                fontWeight: 800,
-                padding: '4px 10px',
-                borderRadius: 999,
-              }}
-            >
-              {slide.eyebrow}
-            </span>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 23, lineHeight: 1.1, margin: '8px 0 0' }}>
-              Фраза, которую понимаете только вы двое
-            </h2>
+          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 4 }}>
+            <PosterHeadline fontSize={50}>ЭМОДЗИ ГОДА</PosterHeadline>
           </PosterReveal>
 
-          <PosterReveal delay={0.12} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-            <div
-              style={{
-                background: '#CCFF00',
-                color: '#0C0C0F',
-                borderRadius: 22,
-                padding: '20px 18px',
-                border: '2.5px solid #0C0C0F',
-                boxShadow: '7px 7px 0 #00C4FF',
-                transform: 'rotate(-1deg)',
-              }}
-            >
-              <div
-                style={{
-                  fontFamily: 'var(--font-brutal)',
-                  fontSize: 28,
-                  lineHeight: 1.08,
-                  wordBreak: 'break-word',
-                }}
-              >
-                «{data.phraseOfTheYear?.phrase || 'на связи'}»
-              </div>
-              <div style={{ fontSize: 13, fontWeight: 700, marginTop: 10 }}>
-                {data.phraseOfTheYear?.explanation ||
-                  'Общий культурный код вашего 2026 года.'}
-              </div>
+          <PosterReveal delay={0.1} exportMode={exportMode} style={{ position: 'relative', zIndex: 2, textAlign: 'center' }}>
+            <div style={{ fontSize: 82, lineHeight: 1 }}>{top1}</div>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, opacity: 0.82, marginTop: 6 }}>
+              {formatNumberRu(data.topEmojis[0]?.count || 0)} раз в сообщениях
             </div>
-          </PosterReveal>
-
-          <PosterReveal delay={0.22} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {data.sharedCatchphrases.slice(1, 6).map((cp) => (
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 7, marginTop: 14 }}>
+              {data.topEmojis.slice(1, 7).map((e) => (
                 <span
-                  key={cp.phrase}
+                  key={e.emoji}
                   style={{
-                    background: 'rgba(12,12,16,0.82)',
-                    border: '1.5px solid rgba(204,255,0,0.35)',
+                    background: 'rgba(255,255,255,0.12)',
+                    border: '1px solid rgba(255,255,255,0.22)',
                     borderRadius: 999,
-                    padding: '6px 11px',
-                    fontSize: 12,
-                    fontWeight: 600,
+                    padding: '5px 10px',
+                    fontSize: 13,
+                    fontWeight: 700,
                   }}
                 >
-                  «{cp.phrase}» · {cp.totalCount}×
+                  {e.emoji} {e.count}
                 </span>
               ))}
             </div>
           </PosterReveal>
-        </div>
-      );
 
-    case 'meme-and-typos': {
-      const idx = slide.itemIndex || 0;
-      const typoPool = data.curatedMoments.filter(
-        (m) =>
-          m.approved &&
-          (m.category === 'typo' || m.category === 'inside_joke' || m.category === 'meme')
+          <PosterReveal delay={0.18} exportMode={exportMode}>
+            <PosterPunchline>
+              {data.topReactions.length > 0
+                ? `а главная быстрая реакция под сообщениями — ${data.topReactions
+                    .slice(0, 3)
+                    .map((r) => `${r.emoji} (${r.count})`)
+                    .join(' · ')}.`
+                : 'без смайлов половина интонаций просто не считалась бы.'}
+            </PosterPunchline>
+          </PosterReveal>
+        </LuminousPosterShell>
       );
-      const typoMoment = typoPool[idx] || typoPool[0];
-      const bg = slide.themeBg || '#FF2E17';
-      const fg = slide.themeFg || '#F3F0E8';
-      const accent = slide.accent || '#FFE600';
+    }
+
+    case 'dict-a':
+    case 'dict-b': {
+      const isA = slide.kind === 'dict-a';
+      const participant = isA ? personA : personB;
+      const theme = isA ? 'mint' : 'lime';
 
       return (
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: '100%',
-            background: bg,
-            color: fg,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            padding: '58px 22px 64px',
-            overflow: 'hidden',
-          }}
+        <LuminousPosterShell
+          theme={theme}
+          tag={`словарь · ${participant.shortName.toLowerCase()}`}
+          slideNumber={slideNumber}
+          totalSlides={totalSlides}
         >
-          <PosterReveal exportMode={exportMode}>
-            <span
-              style={{
-                background: idx === 0 ? '#FFE600' : '#0C0C0F',
-                color: idx === 0 ? '#0C0C0F' : '#FFE600',
-                fontFamily: 'var(--font-mono)',
-                fontSize: 11,
-                fontWeight: 800,
-                padding: '4px 10px',
-                borderRadius: 999,
-              }}
-            >
-              {slide.eyebrow}
-            </span>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 25, lineHeight: 1.05, margin: '10px 0 0' }}>
-              {idx === 0
-                ? data.mainMemeOfTheYear?.title || typoMoment?.title || 'Смешные моменты на скорости'
-                : typoMoment?.title || 'Ещё одна яркая деталь'}
-            </h2>
-            {idx === 0 && data.mainMemeOfTheYear && (
-              <p style={{ margin: '6px 0 0', fontSize: 12.5, opacity: 0.9 }}>
-                {data.mainMemeOfTheYear.explanation}
-              </p>
+          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 4 }}>
+            <PosterHeadline fontSize={52}>{participant.shortName.toUpperCase()}</PosterHeadline>
+          </PosterReveal>
+
+          <PosterReveal delay={0.1} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, justifyContent: 'center' }}>
+              {participant.topWords.slice(0, 9).map((w, i) => (
+                <span
+                  key={w.word}
+                  style={{
+                    background: i < 2 ? '#140B29' : 'rgba(255,255,255,0.58)',
+                    color: i < 2 ? '#FFFFFF' : '#140B29',
+                    border: '1.5px solid rgba(20,11,41,0.22)',
+                    borderRadius: 999,
+                    padding: i < 2 ? '8px 14px' : '6px 11px',
+                    fontSize: i < 2 ? 15 : 13,
+                    fontWeight: 800,
+                  }}
+                >
+                  {w.word} · {w.count}
+                </span>
+              ))}
+            </div>
+            {participant.topAddresses.length > 0 && (
+              <div style={{ textAlign: 'center', marginTop: 12, fontSize: 12.5, fontWeight: 700, opacity: 0.85 }}>
+                чаще всего обращается: «{participant.topAddresses[0].term}» (
+                {participant.topAddresses[0].count}×)
+              </div>
             )}
           </PosterReveal>
 
-          <PosterReveal delay={0.14} exportMode={exportMode} style={{ display: 'grid', gap: 9 }}>
-            {typoMoment ? (
-              typoMoment.lines.slice(0, 3).map((line, i) => (
-                <QuotePosterCard
-                  key={`${line.messageId}-${i}`}
-                  line={line}
-                  privacyMode={config.privacyMode}
-                  accent={accent === '#0C0C0F' ? '#FFE600' : accent}
-                  dark
-                />
-              ))
-            ) : data.mainMemeOfTheYear?.quote ? (
-              <QuotePosterCard
-                line={data.mainMemeOfTheYear.quote}
-                privacyMode={config.privacyMode}
-                accent="#FFE600"
-                dark
-              />
-            ) : null}
+          <PosterReveal delay={0.18} exportMode={exportMode}>
+            <PosterPunchline>
+              в среднем {participant.avgWordsPerMsg.toFixed(1)} слова на сообщение. уникальный
+              лексикон года.
+            </PosterPunchline>
+          </PosterReveal>
+        </LuminousPosterShell>
+      );
+    }
+
+    case 'phrase-of-year': {
+      const phrase = data.phraseOfTheYear;
+      const hidden = config.privacyMode === 'no-quotes' || config.privacyMode === 'stats-only';
+      const displayHeadline = hidden
+        ? '«СЕКРЕТ»'
+        : `«${(phrase?.phrase || data.topLaughStyle).toUpperCase()}»`;
+      const headlineSize = displayHeadline.length > 14 ? 42 : displayHeadline.length > 9 ? 52 : 64;
+
+      return (
+        <LuminousPosterShell
+          theme="tangerine"
+          tag="исходящие"
+          slideNumber={slideNumber}
+          totalSlides={totalSlides}
+        >
+          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 4 }}>
+            <PosterHeadline fontSize={headlineSize}>{displayHeadline}</PosterHeadline>
           </PosterReveal>
 
-          <PosterReveal delay={0.22} exportMode={exportMode}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: idx === 0 ? '#FFE600' : '#0C0C0F', fontWeight: 700 }}>
-              Редактировали на ходу: {formatNumberRu(personA.editedCount + personB.editedCount)}{' '}
-              {pluralizeRu(
-                personA.editedCount + personB.editedCount,
-                'раз',
-                'раза',
-                'раз'
-              )}
-            </div>
+          <ChromeSculpture shape="quotes" theme="tangerine" size={166} exportMode={exportMode} />
+
+          <PosterReveal delay={0.18} exportMode={exportMode}>
+            <PosterPunchline>
+              {hidden
+                ? 'главная фраза скрыта режимом приватности. статистика использования сохранена.'
+                : phrase
+                  ? `фраза года. ${phrase.count} раз за год (${phrase.daysUsed} дн.). одно выражение уже стало вашим личным кодом.`
+                  : `главный смех года — «${data.topLaughStyle}». звучало чаще любого другого пароля.`}
+            </PosterPunchline>
           </PosterReveal>
-        </div>
+        </LuminousPosterShell>
+      );
+    }
+
+    case 'meme-and-typos': {
+      const idx = slide.itemIndex || 0;
+      const typoMoments = data.curatedMoments.filter(
+        (m) => m.approved && (m.category === 'typo' || m.category === 'inside_joke' || m.category === 'meme')
+      );
+      const featured = typoMoments[idx] || typoMoments[0];
+      const hidden = config.privacyMode === 'no-quotes' || config.privacyMode === 'stats-only';
+      const titleWord =
+        !hidden && featured?.category === 'typo' && featured.lines[1]?.text.startsWith('*')
+          ? featured.lines[1].text.toUpperCase()
+          : !hidden && idx === 0 && data.mainMemeOfTheYear
+            ? data.mainMemeOfTheYear.title.toUpperCase()
+            : 'ОПЕЧАТКА';
+
+      return (
+        <LuminousPosterShell
+          theme={idx % 2 === 0 ? 'lime' : 'mint'}
+          tag={featured?.category === 'typo' ? 'опечатка года' : 'мем года'}
+          slideNumber={slideNumber}
+          totalSlides={totalSlides}
+        >
+          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 4 }}>
+            <PosterHeadline fontSize={titleWord.length > 14 ? 40 : titleWord.length > 9 ? 50 : 62}>
+              {titleWord}
+            </PosterHeadline>
+          </PosterReveal>
+
+          {featured && !hidden ? (
+            <div style={{ position: 'relative', zIndex: 2 }}>
+              <div style={{ marginBottom: 8 }}>
+                <ChromeSculpture shape="asterisk" theme={idx % 2 === 0 ? 'lime' : 'mint'} size={108} exportMode={exportMode} />
+              </div>
+              <div style={{ display: 'grid', gap: 6 }}>
+                {featured.lines.slice(0, 2).map((line) => (
+                  <QuotePosterCard
+                    key={line.messageId}
+                    line={line}
+                    privacyMode={config.privacyMode}
+                    dark={false}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : (
+            <ChromeSculpture shape="asterisk" theme={idx % 2 === 0 ? 'lime' : 'mint'} size={170} exportMode={exportMode} />
+          )}
+
+          <PosterReveal delay={0.18} exportMode={exportMode}>
+            <PosterPunchline>
+              {hidden
+                ? 'цитаты скрыты настройками приватности.'
+                : featured
+                  ? `${featured.dateLabel.toLowerCase()}. ${featured.subtitle.toLowerCase()}.`
+                  : maskQuoteForPrivacy(data.mainMemeOfTheYear?.explanation || 'ваши внутренние мемы бесценны.', config.privacyMode)}
+            </PosterPunchline>
+          </PosterReveal>
+        </LuminousPosterShell>
       );
     }
 

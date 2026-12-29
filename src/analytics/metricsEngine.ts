@@ -9,6 +9,7 @@ import { buildTimezoneExtractor } from '../parser/telegramParser';
 import {
   formatDateKeyRu,
   formatDateKeyShortRu,
+  formatNumberRu,
   getFirstWordName,
   getSafePersonName,
   MONTHS_RU_NOM,
@@ -588,6 +589,40 @@ export function analyzeChat(
   const nightInitiatorName =
     statsA.nightMessages >= statsB.nightMessages ? statsA.shortName : statsB.shortName;
 
+  const totalCircles = statsA.videoCircleCount + statsB.videoCircleCount;
+  const totalVoices = statsA.voiceCount + statsB.voiceCount;
+  const archetypeLabel =
+    totalCircles >= 12
+      ? 'МАГИСТРЫ КРУЖКОВ'
+      : totalVoices >= 20
+        ? 'МАГИСТРЫ ГОЛОСОВЫХ'
+        : nightShare >= 18
+          ? 'НОЧНЫЕ ФИЛОСОФЫ'
+          : totalLoveMessages >= 10
+            ? 'АМБАССАДОРЫ ТЕПЛА'
+            : resolvedRelationshipMode === 'work'
+              ? 'ЛЕГЕНДЫ ДЕДЛАЙНОВ'
+              : bestStreak >= 30
+                ? 'МАРАФОНЦЫ СВЯЗИ'
+                : 'ГЕНЕРАТОРЫ МЕМОВ';
+
+  const archetypeSecondLine =
+    totalCircles >= 5
+      ? `${formatNumberRu(totalCircles)} кружочков за год`
+      : totalVoices >= 5
+        ? `${formatNumberRu(totalVoices)} голосовых за год`
+        : `${formatNumberRu(bestStreak)} дней серия подряд`;
+
+  const archetypeTitle = {
+    tag: `ваше звание • ${targetYear}`,
+    title: archetypeLabel,
+    lines: [
+      `${formatNumberRu(filtered.length)} сообщений за год`,
+      archetypeSecondLine,
+      `${String(peakHourObj.hour).padStart(2, '0')}:00 пик активности`,
+    ],
+  };
+
   return {
     config,
     resolvedRelationshipMode,
@@ -662,6 +697,7 @@ export function analyzeChat(
     hasStrongLoveSignals: totalLoveMessages >= 3,
 
     ...semantic,
+    archetypeTitle,
 
     methodologyNotes: {
       initiator: 'Началом нового диалога считается сообщение после паузы ≥ 4 часов.',
