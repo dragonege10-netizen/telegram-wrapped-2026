@@ -15,7 +15,14 @@ export function buildStorySlides(analytics: ChatAnalyticsResult): StorySlideDesc
     Boolean(analytics.liveMedia?.enabled) &&
     analytics.config.privacyMode !== 'no-quotes' &&
     analytics.config.privacyMode !== 'stats-only';
-  const hasPhotos = showPersonalMedia && (analytics.liveMedia?.photos.length || 0) >= 2;
+  const selectedPhotoCount = showPersonalMedia
+    ? (analytics.liveMedia?.photos.filter((p) => p.selected !== false).length || 0)
+    : 0;
+  const selectedCircleOrVoiceCount = showPersonalMedia
+    ? (analytics.liveMedia?.circles.filter((c) => c.selected !== false).length || 0) +
+      (analytics.liveMedia?.voices.filter((v) => v.selected !== false).length || 0)
+    : 0;
+  const hasPhotos = selectedPhotoCount >= 2;
   const totalVoicesAndCircles =
     analytics.personA.voiceCount +
     analytics.personB.voiceCount +
@@ -136,7 +143,7 @@ export function buildStorySlides(analytics: ChatAnalyticsResult): StorySlideDesc
     }
   );
 
-  if (totalVoicesAndCircles >= 10) {
+  if (totalVoicesAndCircles >= 10 || selectedCircleOrVoiceCount > 0) {
     slides.push({
       id: 'voice-vs-circles',
       kind: 'voice-vs-circles',
@@ -157,14 +164,18 @@ export function buildStorySlides(analytics: ChatAnalyticsResult): StorySlideDesc
   });
 
   if (hasPhotos) {
-    slides.push({
-      id: 'photo-gallery',
-      kind: 'photo-gallery',
-      eyebrow: 'ФОТОАЛЬБОМ 2026',
-      themeBg: '#F3F0E8',
-      themeFg: '#0C0C0F',
-      accent: '#FF2E17',
-    });
+    const galleryPages = selectedPhotoCount >= 6 ? 2 : 1;
+    for (let i = 0; i < galleryPages; i++) {
+      slides.push({
+        id: i === 0 ? 'photo-gallery' : `photo-gallery-${i + 1}`,
+        kind: 'photo-gallery',
+        eyebrow: galleryPages > 1 ? `ФОТОАЛЬБОМ 2026 · ${i + 1}/${galleryPages}` : 'ФОТОАЛЬБОМ 2026',
+        themeBg: i === 0 ? '#16161B' : '#F3F0E8',
+        themeFg: i === 0 ? '#F3F0E8' : '#0C0C0F',
+        accent: i === 0 ? '#FFE600' : '#FF2E17',
+        itemIndex: i,
+      });
+    }
   }
 
   slides.push(

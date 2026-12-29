@@ -8,6 +8,7 @@ import {
   decodeWrappedFromShareHash,
   encodeWrappedToShareUrl,
 } from '../../share/shareWrapped';
+import { buildStorySlides } from '../../story/buildStorySlides';
 
 describe('Telegram parser and analytics engine', () => {
   it('parses demo export and calculates all 2026 metrics cleanly', async () => {
@@ -117,5 +118,55 @@ describe('Telegram parser and analytics engine', () => {
     expect(parsed.messages[0].photoPath).toBe('photos/photo_1.jpg');
     expect(parsed.messages[1].filePath).toBe('round_video_messages/v1.mp4');
     expect(parsed.messages[1].thumbPath).toBe('round_video_messages/v1.mp4_thumb.jpg');
+  });
+
+  it('respects selected liveMedia photos when building photo-gallery slides', async () => {
+    const raw = buildDemoTelegramExport();
+    const parsed = await normalizeRawTelegramExport(raw, 'Europe/Moscow', 'demo');
+    const res = analyzeChat(parsed, {
+      personAId: parsed.participants[0].id,
+      personBId: parsed.participants[1].id,
+      personAName: 'Данил',
+      personBName: 'Никита',
+      startDate: '2026-01-01',
+      endDate: '2026-12-21',
+      timezone: 'Europe/Moscow',
+      privacyMode: 'full',
+    });
+
+    const mkPhoto = (id: number, selected: boolean) => ({
+      id,
+      url: 'data:image/jpeg;base64,xx',
+      authorId: res.personA.id,
+      authorName: 'Данил',
+      dateKey: '2026-05-01',
+      dateLabel: '1 мая',
+      reason: 'Реакции ❤️',
+      selected,
+    });
+
+    const slidesDeselected = buildStorySlides({
+      ...res,
+      liveMedia: {
+        enabled: true,
+        photos: [mkPhoto(1, false), mkPhoto(2, false), mkPhoto(3, true)],
+        stickers: [],
+        circles: [],
+        voices: [],
+      },
+    });
+    expect(slidesDeselected.some((s) => s.kind === 'photo-gallery')).toBe(false);
+
+    const slidesSixSelected = buildStorySlides({
+      ...res,
+      liveMedia: {
+        enabled: true,
+        photos: [1, 2, 3, 4, 5, 6].map((id) => mkPhoto(id, true)),
+        stickers: [],
+        circles: [],
+        voices: [],
+      },
+    });
+    expect(slidesSixSelected.filter((s) => s.kind === 'photo-gallery').length).toBe(2);
   });
 });

@@ -7,6 +7,8 @@ import {
 } from '../../utils/formatters';
 import {
   AnimatedNumber,
+  CornerTargetRings,
+  EditorialSwirlBackdrop,
   FlutedWave,
   MarqueeBanner,
   OpArtCircles,
@@ -42,10 +44,11 @@ function QuizSlide({ data, exportMode, slide }: SlideRenderProps) {
     <div
       data-no-tap
       style={{
-        background: 'rgba(255,255,255,0.06)',
-        border: '1.5px solid rgba(255,255,255,0.16)',
+        background: '#171722',
+        border: '2px solid #0C0C0F',
         borderRadius: 18,
         padding: '13px 14px',
+        boxShadow: '4px 4px 0 #00C4FF',
       }}
     >
       <div style={{ fontWeight: 800, fontSize: 13.5, marginBottom: 10, lineHeight: 1.3 }}>
@@ -75,7 +78,7 @@ function QuizSlide({ data, exportMode, slide }: SlideRenderProps) {
                       : 'rgba(255,255,255,0.08)'
                   : 'rgba(255,255,255,0.1)',
                 color: revealed && isWinner ? '#0C0C0F' : '#F3F0E8',
-                border: '1.5px solid rgba(255,255,255,0.18)',
+                border: revealed && isWinner ? '2px solid #0C0C0F' : '1.5px solid rgba(255,255,255,0.22)',
                 borderRadius: 12,
                 padding: '10px 8px',
                 cursor: 'pointer',
@@ -91,7 +94,7 @@ function QuizSlide({ data, exportMode, slide }: SlideRenderProps) {
                     fontFamily: 'var(--font-mono)',
                     fontSize: 11,
                     marginTop: 3,
-                    opacity: isWinner ? 0.9 : 0.75,
+                    opacity: isWinner ? 0.95 : 0.78,
                   }}
                 >
                   {stat} {isWinner ? '✓' : ''}
@@ -110,7 +113,7 @@ function QuizSlide({ data, exportMode, slide }: SlideRenderProps) {
         position: 'relative',
         width: '100%',
         height: '100%',
-        background: '#141122',
+        background: '#0F0F16',
         color: '#F3F0E8',
         display: 'flex',
         flexDirection: 'column',
@@ -119,16 +122,29 @@ function QuizSlide({ data, exportMode, slide }: SlideRenderProps) {
         overflow: 'hidden',
       }}
     >
-      <PosterReveal exportMode={exportMode}>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#00C4FF' }}>
+      <FlutedWave colors={['#00C4FF', '#1E3BFF', '#CCFF00']} height="22%" />
+
+      <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
+        <span
+          style={{
+            display: 'inline-block',
+            background: '#0C0C0F',
+            color: '#00C4FF',
+            fontFamily: 'var(--font-mono)',
+            fontSize: 11,
+            fontWeight: 800,
+            padding: '4px 10px',
+            borderRadius: 999,
+          }}
+        >
           {slide.eyebrow}
-        </div>
-        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 25, lineHeight: 1.06, margin: '8px 0 0' }}>
+        </span>
+        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 25, lineHeight: 1.06, margin: '10px 0 0' }}>
           Угадайте перед открытием карт!
         </h2>
       </PosterReveal>
 
-      <PosterReveal delay={0.12} exportMode={exportMode} style={{ display: 'grid', gap: 12 }}>
+      <PosterReveal delay={0.12} exportMode={exportMode} style={{ position: 'relative', zIndex: 2, display: 'grid', gap: 12 }}>
         {renderQuestion(
           '1. Кто чаще начинал диалог после долгой паузы?',
           starterWinner,
@@ -147,8 +163,8 @@ function QuizSlide({ data, exportMode, slide }: SlideRenderProps) {
         )}
       </PosterReveal>
 
-      <PosterReveal delay={0.22} exportMode={exportMode}>
-        <div style={{ fontSize: 12, color: '#00C4FF', fontWeight: 700 }}>
+      <PosterReveal delay={0.22} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
+        <div style={{ fontSize: 12, color: '#CCFF00', fontWeight: 700 }}>
           {pick1 && pick2
             ? 'Ответы раскрыты — листайте дальше за подробностями!'
             : 'Нажмите на имя в карточках, чтобы проверить себя 👆'}
@@ -275,7 +291,7 @@ export function renderSlidePart1({ slide, data, exportMode = false }: SlideRende
             position: 'relative',
             width: '100%',
             height: '100%',
-            background: '#121216',
+            background: '#17171C',
             color: '#F3F0E8',
             display: 'flex',
             flexDirection: 'column',
@@ -284,60 +300,20 @@ export function renderSlidePart1({ slide, data, exportMode = false }: SlideRende
             overflow: 'hidden',
           }}
         >
-          {/* Thin expressive orbital vector lines inspired by reference 1 */}
-          <svg
-            viewBox="0 0 400 700"
-            style={{
-              position: 'absolute',
-              inset: 0,
-              width: '100%',
-              height: '100%',
-              opacity: 0.4,
-              pointerEvents: 'none',
-            }}
-          >
-            <path
-              d="M-40,120 C120,20 280,220 440,80"
-              fill="none"
-              stroke="#F3F0E8"
-              strokeWidth="1.2"
-            />
-            <path
-              d="M-30,170 C180,90 250,310 430,180"
-              fill="none"
-              stroke="#8B6EFF"
-              strokeWidth="1.4"
-            />
-            <path
-              d="M-20,540 C160,440 280,620 440,510"
-              fill="none"
-              stroke="#F3F0E8"
-              strokeWidth="1.1"
-            />
-          </svg>
-
-          {/* Checkerboard bottom corner accent */}
-          <div
-            style={{
-              position: 'absolute',
-              right: -12,
-              bottom: -12,
-              width: 120,
-              height: 120,
-              backgroundImage:
-                'repeating-linear-gradient(45deg, #F3F0E8 0, #F3F0E8 7px, transparent 7px, transparent 14px)',
-              opacity: 0.16,
-              pointerEvents: 'none',
-            }}
-          />
+          <EditorialSwirlBackdrop lineColor="#F3F0E8" accentColor="#9B8CFF" opacity={0.44} />
 
           <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
             <span
               style={{
+                display: 'inline-block',
+                background: '#9B8CFF',
+                color: '#0C0C0F',
                 fontFamily: 'var(--font-mono)',
                 fontSize: 11,
-                letterSpacing: '0.1em',
-                color: '#8B6EFF',
+                fontWeight: 800,
+                padding: '4px 10px',
+                borderRadius: 999,
+                letterSpacing: '0.06em',
               }}
             >
               {slide.eyebrow}
@@ -347,7 +323,7 @@ export function renderSlidePart1({ slide, data, exportMode = false }: SlideRende
                 fontFamily: 'var(--font-display)',
                 fontSize: 22,
                 lineHeight: 1.15,
-                margin: '8px 0 0',
+                margin: '10px 0 0',
               }}
             >
               Сколько дней подряд вы не расставались ни на сутки?
@@ -362,11 +338,12 @@ export function renderSlidePart1({ slide, data, exportMode = false }: SlideRende
             <div
               style={{
                 fontFamily: 'var(--font-display)',
-                fontSize: 102,
+                fontSize: 104,
                 fontWeight: 900,
                 lineHeight: 0.9,
                 color: '#9B8CFF',
                 WebkitTextStroke: '2px #F3F0E8',
+                textShadow: '6px 6px 0 #0C0C0F',
                 letterSpacing: '-0.04em',
               }}
             >
@@ -374,20 +351,27 @@ export function renderSlidePart1({ slide, data, exportMode = false }: SlideRende
             </div>
             <div
               style={{
+                display: 'inline-block',
+                background: '#CCFF00',
+                color: '#0C0C0F',
                 fontFamily: 'var(--font-display)',
-                fontSize: 22,
-                fontWeight: 800,
-                marginTop: 6,
-                color: '#CCFF00',
+                fontSize: 18,
+                fontWeight: 900,
+                padding: '6px 14px',
+                borderRadius: 10,
+                marginTop: 10,
+                transform: 'rotate(-1.8deg)',
+                boxShadow: '4px 4px 0 #0C0C0F',
               }}
             >
               {pluralizeRu(data.longestStreak.days, 'день подряд', 'дня подряд', 'дней подряд')}
             </div>
             <div
               style={{
-                marginTop: 10,
-                fontSize: 13,
-                color: 'rgba(243,240,232,0.72)',
+                marginTop: 12,
+                fontFamily: 'var(--font-mono)',
+                fontSize: 12,
+                color: 'rgba(243,240,232,0.78)',
               }}
             >
               с {data.longestStreak.startDateLabel} по {data.longestStreak.endDateLabel}
@@ -397,8 +381,9 @@ export function renderSlidePart1({ slide, data, exportMode = false }: SlideRende
           <PosterReveal delay={0.22} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
             <div
               style={{
-                background: 'rgba(255,255,255,0.08)',
-                borderRadius: 14,
+                background: '#0C0C0F',
+                border: '1.5px solid rgba(255,255,255,0.16)',
+                borderRadius: 16,
                 padding: '12px 14px',
                 fontSize: 13,
                 lineHeight: 1.45,
@@ -1183,7 +1168,12 @@ export function renderSlidePart1({ slide, data, exportMode = false }: SlideRende
         Boolean(data.liveMedia?.enabled) &&
         config.privacyMode !== 'no-quotes' &&
         config.privacyMode !== 'stats-only';
-      const peakPhoto = showMedia ? data.liveMedia?.photos[0] : undefined;
+      // Only show a photo on Peak Day if an approved photo actually came from that exact day
+      const peakPhoto = showMedia
+        ? data.liveMedia?.photos.find(
+            (p) => p.selected !== false && p.dateKey === data.peakDay.dateKey
+          )
+        : undefined;
 
       return (
         <div
@@ -1191,7 +1181,7 @@ export function renderSlidePart1({ slide, data, exportMode = false }: SlideRende
             position: 'relative',
             width: '100%',
             height: '100%',
-            background: '#0D0D10',
+            background: '#0D0D12',
             color: '#F3F0E8',
             display: 'flex',
             flexDirection: 'column',
@@ -1200,19 +1190,22 @@ export function renderSlidePart1({ slide, data, exportMode = false }: SlideRende
             overflow: 'hidden',
           }}
         >
+          <CornerTargetRings ringColor="rgba(255,46,23,0.34)" strokeWidth={10} />
+
           {peakPhoto && (
             <div
               style={{
                 position: 'absolute',
                 right: 18,
                 top: 66,
-                width: 92,
+                width: 94,
                 background: '#F3F0E8',
                 padding: '4px 4px 14px',
-                borderRadius: 6,
+                borderRadius: 7,
                 transform: 'rotate(5deg)',
-                boxShadow: '0 10px 24px rgba(0,0,0,0.45)',
-                zIndex: 1,
+                border: '2px solid #0C0C0F',
+                boxShadow: '4px 6px 0 #CCFF00',
+                zIndex: 2,
               }}
             >
               <img
@@ -1220,7 +1213,7 @@ export function renderSlidePart1({ slide, data, exportMode = false }: SlideRende
                 alt={peakPhoto.dateLabel}
                 style={{
                   width: '100%',
-                  height: 76,
+                  height: 78,
                   objectFit: 'cover',
                   borderRadius: 3,
                   display: 'block',

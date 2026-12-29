@@ -33,12 +33,17 @@ function compactAnalyticsForShare(
     includeImages && analytics.liveMedia && analytics.liveMedia.enabled
       ? {
           enabled: true,
-          photos: analytics.liveMedia.photos.slice(0, 4),
+          photos: analytics.liveMedia.photos
+            .filter((p) => p.selected !== false)
+            .slice(0, 6),
           stickers: analytics.liveMedia.stickers.slice(0, 4),
-          circles: analytics.liveMedia.circles.slice(0, 3).map((c) => ({
-            ...c,
-            videoUrl: undefined,
-          })),
+          circles: analytics.liveMedia.circles
+            .filter((c) => c.selected !== false)
+            .slice(0, 4)
+            .map((c) => ({
+              ...c,
+              videoUrl: undefined,
+            })),
           voices: [],
         }
       : undefined;

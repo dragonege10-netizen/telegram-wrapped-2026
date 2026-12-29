@@ -12,14 +12,19 @@ import {
   ArrowLeft,
   Play,
 } from 'lucide-react';
-import type { ChatAnalyticsResult, CuratedMoment, Nomination } from '../../types/wrapped';
+import type {
+  ChatAnalyticsResult,
+  CuratedMoment,
+  LiveMediaBundle,
+  Nomination,
+} from '../../types/wrapped';
 import { formatNumberRu } from '../../utils/formatters';
 
 interface MomentCuratorProps {
   analytics: ChatAnalyticsResult;
   onUpdateMoments: (moments: CuratedMoment[]) => void;
   onUpdateNominations: (nominations: Nomination[]) => void;
-  onToggleLiveMedia: (enabled: boolean) => void;
+  onUpdateLiveMedia: (nextMedia: LiveMediaBundle | undefined) => void;
   onBack: () => void;
   onLaunchStory: () => void;
 }
@@ -37,12 +42,13 @@ export function MomentCurator({
   analytics,
   onUpdateMoments,
   onUpdateNominations,
-  onToggleLiveMedia,
+  onUpdateLiveMedia,
   onBack,
   onLaunchStory,
 }: MomentCuratorProps) {
   const [activeTab, setActiveTab] = useState<'moments' | 'nominations'>('moments');
   const [editingMomentId, setEditingMomentId] = useState<string | null>(null);
+  const [showAllMediaCandidates, setShowAllMediaCandidates] = useState(false);
   const [editingNomId, setEditingNomId] = useState<string | null>(null);
   const [addingCustom, setAddingCustom] = useState(false);
   const [customTitle, setCustomTitle] = useState('');
@@ -209,7 +215,7 @@ export function MomentCurator({
           </p>
         </div>
 
-        {/* Live media preview & toggle if folder/ZIP had media */}
+        {/* Live media preview, smart selection reasons & manual picker */}
         {analytics.liveMedia && (
           <div
             style={{
@@ -220,93 +226,378 @@ export function MomentCurator({
               marginBottom: 20,
             }}
           >
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 10,
-                marginBottom: analytics.liveMedia.enabled ? 12 : 0,
-              }}
-            >
-              <div>
-                <div style={{ fontWeight: 800, fontSize: 15, color: '#00C4FF' }}>
-                  Живые медиа из вашей папки найдены!
-                </div>
-                <div style={{ fontSize: 12.5, color: 'rgba(243,240,232,0.7)' }}>
-                  Фото: {analytics.liveMedia.photos.length} · Стикеры:{' '}
-                  {analytics.liveMedia.stickers.length} · Кружочки:{' '}
-                  {analytics.liveMedia.circles.length} · ГС: {analytics.liveMedia.voices.length}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => onToggleLiveMedia(!analytics.liveMedia?.enabled)}
-                style={{
-                  background: analytics.liveMedia.enabled ? '#00C4FF' : 'rgba(255,255,255,0.1)',
-                  color: analytics.liveMedia.enabled ? '#0C0C0F' : '#F3F0E8',
-                  border: 'none',
-                  borderRadius: 999,
-                  padding: '8px 14px',
-                  fontWeight: 800,
-                  fontSize: 12.5,
-                  cursor: 'pointer',
-                }}
-              >
-                {analytics.liveMedia.enabled ? 'Показывать в Stories ✓' : 'Скрыть медиа'}
-              </button>
-            </div>
+            {(() => {
+              const lm = analytics.liveMedia;
+              const selectedPhotos = lm.photos.filter((p) => p.selected !== false);
+              const selectedCircles = lm.circles.filter((c) => c.selected !== false);
+              const visiblePhotos = showAllMediaCandidates ? lm.photos : lm.photos.slice(0, 6);
+              const visibleCircles = showAllMediaCandidates ? lm.circles : lm.circles.slice(0, 4);
 
-            {analytics.liveMedia.enabled && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                {analytics.liveMedia.photos.map((p) => (
-                  <img
-                    key={p.id}
-                    src={p.url}
-                    alt={p.dateLabel}
+              const togglePhoto = (id: number) => {
+                onUpdateLiveMedia({
+                  ...lm,
+                  photos: lm.photos.map((p) =>
+                    p.id === id ? { ...p, selected: p.selected === false } : p
+                  ),
+                });
+              };
+
+              const setHeroPhoto = (id: number) => {
+                onUpdateLiveMedia({
+                  ...lm,
+                  photos: lm.photos.map((p) => ({
+                    ...p,
+                    selected: p.id === id ? true : p.selected,
+                    isHero: p.id === id,
+                  })),
+                });
+              };
+
+              const toggleCircle = (id: number) => {
+                onUpdateLiveMedia({
+                  ...lm,
+                  circles: lm.circles.map((c) =>
+                    c.id === id ? { ...c, selected: c.selected === false } : c
+                  ),
+                });
+              };
+
+              return (
+                <>
+                  <div
                     style={{
-                      width: 56,
-                      height: 56,
-                      objectFit: 'cover',
-                      borderRadius: 10,
-                      border: '1.5px solid rgba(255,255,255,0.2)',
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 10,
+                      marginBottom: lm.enabled ? 12 : 0,
                     }}
-                  />
-                ))}
-                {analytics.liveMedia.stickers.map((s, idx) => (
-                  <img
-                    key={idx}
-                    src={s.url}
-                    alt={s.emoji}
-                    style={{
-                      width: 56,
-                      height: 56,
-                      objectFit: 'contain',
-                      borderRadius: 10,
-                      background: 'rgba(255,255,255,0.06)',
-                      padding: 4,
-                    }}
-                  />
-                ))}
-                {analytics.liveMedia.circles.map((c) =>
-                  c.thumbUrl ? (
-                    <img
-                      key={c.id}
-                      src={c.thumbUrl}
-                      alt={c.dateLabel}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 800, fontSize: 15, color: '#00C4FF' }}>
+                        Живые медиа из переписки (умный отбор)
+                      </div>
+                      <div style={{ fontSize: 12.5, color: 'rgba(243,240,232,0.72)' }}>
+                        Выбрано фото: {selectedPhotos.length}/{lm.photos.length} · Кружочков:{' '}
+                        {selectedCircles.length}/{lm.circles.length} · Стикеры: {lm.stickers.length} · ГС:{' '}
+                        {lm.voices.length}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onUpdateLiveMedia({ ...lm, enabled: !lm.enabled })}
                       style={{
-                        width: 56,
-                        height: 56,
-                        objectFit: 'cover',
+                        background: lm.enabled ? '#00C4FF' : 'rgba(255,255,255,0.1)',
+                        color: lm.enabled ? '#0C0C0F' : '#F3F0E8',
+                        border: 'none',
                         borderRadius: 999,
-                        border: '2px solid #CCFF00',
+                        padding: '8px 14px',
+                        fontWeight: 800,
+                        fontSize: 12.5,
+                        cursor: 'pointer',
                       }}
-                    />
-                  ) : null
-                )}
-              </div>
-            )}
+                    >
+                      {lm.enabled ? 'Показывать в Stories ✓' : 'Медиа скрыты'}
+                    </button>
+                  </div>
+
+                  {lm.enabled && (
+                    <div style={{ display: 'grid', gap: 14 }}>
+                      <div
+                        style={{
+                          fontSize: 12,
+                          color: 'rgba(243,240,232,0.68)',
+                          lineHeight: 1.45,
+                          background: 'rgba(255,255,255,0.04)',
+                          borderRadius: 12,
+                          padding: '9px 12px',
+                        }}
+                      >
+                        Алгоритм поднял фото и кружочки с реакциями, подписями и смехом рядом. Нажмите на
+                        карточку, чтобы убрать лишний кадр, или отметьте <strong>★ Обложка</strong> для
+                        главного фото в «Итогах».
+                      </div>
+
+                      {visiblePhotos.length > 0 && (
+                        <div>
+                          <div
+                            style={{
+                              display: 'flex',
+                              flexWrap: 'wrap',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: 8,
+                              marginBottom: 8,
+                            }}
+                          >
+                            <span style={{ fontSize: 12.5, fontWeight: 800, color: '#CCFF00' }}>
+                              Фотографии для слайда «Фотоальбом» и «Итоги»:
+                            </span>
+                            <div style={{ display: 'flex', gap: 6 }}>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onUpdateLiveMedia({
+                                    ...lm,
+                                    photos: lm.photos.map((p, i) => ({
+                                      ...p,
+                                      selected: i < 4,
+                                      isHero: i === 0,
+                                    })),
+                                  })
+                                }
+                                style={{
+                                  background: 'rgba(255,255,255,0.08)',
+                                  color: '#F3F0E8',
+                                  border: '1px solid rgba(255,255,255,0.14)',
+                                  borderRadius: 999,
+                                  padding: '4px 10px',
+                                  fontSize: 11,
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                Авто топ-4
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onUpdateLiveMedia({
+                                    ...lm,
+                                    photos: lm.photos.map((p) => ({ ...p, selected: false })),
+                                  })
+                                }
+                                style={{
+                                  background: 'rgba(255,255,255,0.06)',
+                                  color: 'rgba(243,240,232,0.75)',
+                                  border: '1px solid rgba(255,255,255,0.12)',
+                                  borderRadius: 999,
+                                  padding: '4px 10px',
+                                  fontSize: 11,
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                Снять фото
+                              </button>
+                            </div>
+                          </div>
+
+                          <div
+                            style={{
+                              display: 'grid',
+                              gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
+                              gap: 8,
+                            }}
+                          >
+                            {visiblePhotos.map((p) => {
+                              const active = p.selected !== false;
+                              return (
+                                <div
+                                  key={p.id}
+                                  style={{
+                                    background: active
+                                      ? 'rgba(204,255,0,0.08)'
+                                      : 'rgba(255,255,255,0.03)',
+                                    border: active
+                                      ? '1.5px solid #CCFF00'
+                                      : '1px solid rgba(255,255,255,0.1)',
+                                    borderRadius: 12,
+                                    padding: 7,
+                                    opacity: active ? 1 : 0.52,
+                                    display: 'grid',
+                                    gap: 6,
+                                  }}
+                                >
+                                  <div
+                                    onClick={() => togglePhoto(p.id)}
+                                    style={{ position: 'relative', cursor: 'pointer' }}
+                                  >
+                                    <img
+                                      src={p.url}
+                                      alt={p.dateLabel}
+                                      style={{
+                                        width: '100%',
+                                        height: 92,
+                                        objectFit: 'cover',
+                                        borderRadius: 8,
+                                        display: 'block',
+                                      }}
+                                    />
+                                    <span
+                                      style={{
+                                        position: 'absolute',
+                                        top: 5,
+                                        right: 5,
+                                        background: active ? '#CCFF00' : 'rgba(12,12,15,0.85)',
+                                        color: active ? '#0C0C0F' : '#F3F0E8',
+                                        borderRadius: 999,
+                                        padding: '2px 7px',
+                                        fontSize: 10,
+                                        fontWeight: 800,
+                                      }}
+                                    >
+                                      {active ? '✓ Вкл' : 'Скрыто'}
+                                    </span>
+                                  </div>
+                                  <div style={{ fontSize: 10.5, fontWeight: 700, color: '#F3F0E8' }}>
+                                    {p.authorName} · {p.dateLabel}
+                                  </div>
+                                  <div
+                                    style={{
+                                      fontSize: 10.5,
+                                      color: '#00C4FF',
+                                      whiteSpace: 'nowrap',
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                    }}
+                                    title={p.caption || p.reason}
+                                  >
+                                    {p.caption ? `«${p.caption}»` : p.reason}
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => setHeroPhoto(p.id)}
+                                    style={{
+                                      background: p.isHero ? '#FFE600' : 'rgba(255,255,255,0.08)',
+                                      color: p.isHero ? '#0C0C0F' : 'rgba(243,240,232,0.78)',
+                                      border: 'none',
+                                      borderRadius: 8,
+                                      padding: '4px 6px',
+                                      fontSize: 10,
+                                      fontWeight: 800,
+                                      cursor: 'pointer',
+                                    }}
+                                  >
+                                    {p.isHero ? '★ Главная обложка' : '☆ На обложку'}
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {visibleCircles.length > 0 && (
+                        <div>
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: 8,
+                              marginBottom: 8,
+                            }}
+                          >
+                            <span style={{ fontSize: 12.5, fontWeight: 800, color: '#00C4FF' }}>
+                              Кружочки для слайда «Ваш личный видео-подкаст»:
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onUpdateLiveMedia({
+                                  ...lm,
+                                  circles: lm.circles.map((c) => ({ ...c, selected: false })),
+                                })
+                              }
+                              style={{
+                                background: 'rgba(255,255,255,0.06)',
+                                color: 'rgba(243,240,232,0.75)',
+                                border: '1px solid rgba(255,255,255,0.12)',
+                                borderRadius: 999,
+                                padding: '4px 10px',
+                                fontSize: 11,
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Снять кружочки
+                            </button>
+                          </div>
+
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                            {visibleCircles.map((c) => {
+                              const active = c.selected !== false;
+                              return (
+                                <button
+                                  key={c.id}
+                                  type="button"
+                                  onClick={() => toggleCircle(c.id)}
+                                  style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 8,
+                                    background: active
+                                      ? 'rgba(0,196,255,0.12)'
+                                      : 'rgba(255,255,255,0.03)',
+                                    border: active
+                                      ? '1.5px solid #00C4FF'
+                                      : '1px solid rgba(255,255,255,0.1)',
+                                    borderRadius: 999,
+                                    padding: '5px 12px 5px 5px',
+                                    color: '#F3F0E8',
+                                    cursor: 'pointer',
+                                    opacity: active ? 1 : 0.5,
+                                  }}
+                                >
+                                  {c.thumbUrl ? (
+                                    <img
+                                      src={c.thumbUrl}
+                                      alt={c.dateLabel}
+                                      style={{
+                                        width: 42,
+                                        height: 42,
+                                        objectFit: 'cover',
+                                        borderRadius: 999,
+                                        border: '2px solid #CCFF00',
+                                      }}
+                                    />
+                                  ) : (
+                                    <span style={{ width: 42, height: 42, display: 'grid', placeItems: 'center' }}>
+                                      🎥
+                                    </span>
+                                  )}
+                                  <div style={{ textAlign: 'left' }}>
+                                    <div style={{ fontSize: 11.5, fontWeight: 800 }}>
+                                      {c.authorName} · {c.dateLabel} {active ? '✓' : ''}
+                                    </div>
+                                    <div style={{ fontSize: 10, color: '#CCFF00' }}>{c.reason}</div>
+                                  </div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {(lm.photos.length > 6 || lm.circles.length > 4) && (
+                        <div>
+                          <button
+                            type="button"
+                            onClick={() => setShowAllMediaCandidates((v) => !v)}
+                            style={{
+                              background: 'transparent',
+                              color: '#00C4FF',
+                              border: '1px dashed rgba(0,196,255,0.45)',
+                              borderRadius: 999,
+                              padding: '6px 12px',
+                              fontSize: 11.5,
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {showAllMediaCandidates
+                              ? 'Скрыть доп. кандидаты'
+                              : `Показать ещё кандидаты (${lm.photos.length} фото, ${lm.circles.length} круж.)`}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </div>
         )}
 

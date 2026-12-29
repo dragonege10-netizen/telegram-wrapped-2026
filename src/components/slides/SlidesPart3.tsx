@@ -4,6 +4,8 @@ import {
 } from '../../utils/formatters';
 import {
   AnimatedNumber,
+  CornerTargetRings,
+  EditorialSwirlBackdrop,
   FlutedWave,
   MarqueeBanner,
   PosterReveal,
@@ -190,8 +192,8 @@ export function renderSlidePart3({ slide, data, exportMode = false }: SlideRende
             position: 'relative',
             width: '100%',
             height: '100%',
-            background: '#1E3BFF',
-            color: '#F3F0E8',
+            background: '#F4F0E7',
+            color: '#0C0C0F',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
@@ -199,38 +201,78 @@ export function renderSlidePart3({ slide, data, exportMode = false }: SlideRende
             overflow: 'hidden',
           }}
         >
-          <PosterReveal exportMode={exportMode}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#CCFF00' }}>
+          {/* Red/orange pop-dot circles inspired by Reference 1 ("Your Top Genres") */}
+          <svg
+            viewBox="0 0 360 640"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              pointerEvents: 'none',
+            }}
+          >
+            {[
+              [275, 290, 26, '#FF2E17'],
+              [315, 345, 22, '#0C0C0F'],
+              [255, 400, 24, '#FF2E17'],
+              [310, 455, 20, '#FF2E17'],
+              [240, 505, 18, '#0C0C0F'],
+              [295, 550, 26, '#FF2E17'],
+            ].map(([cx, cy, r, fill], idx) => (
+              <circle key={idx} cx={Number(cx)} cy={Number(cy)} r={Number(r)} fill={String(fill)} opacity="0.88" />
+            ))}
+          </svg>
+
+          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 800, color: '#FF2E17' }}>
               {slide.eyebrow}
             </div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 27, lineHeight: 1.06, margin: '6px 0 0' }}>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 26, lineHeight: 1.06, margin: '6px 0 0' }}>
               Главные сюжеты 2026 года
             </h2>
           </PosterReveal>
 
-          <PosterReveal delay={0.12} exportMode={exportMode} style={{ display: 'grid', gap: 9 }}>
+          <PosterReveal delay={0.12} exportMode={exportMode} style={{ position: 'relative', zIndex: 2, display: 'grid', gap: 8 }}>
             {data.topics.slice(0, 5).map((t, i) => (
               <div
                 key={t.id}
                 style={{
-                  background: i === 0 ? '#CCFF00' : 'rgba(12,12,15,0.45)',
-                  color: i === 0 ? '#0C0C0F' : '#F3F0E8',
-                  borderRadius: 14,
-                  padding: '10px 14px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  transform: i % 2 === 0 ? 'rotate(-1deg)' : 'rotate(0.8deg)',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 800, fontSize: 14 }}>
-                  <span>
+                <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 900, fontSize: 15, width: 18 }}>
+                  {i + 1}
+                </span>
+                <div
+                  style={{
+                    background: i === 0 ? '#FF2E17' : '#0C0C0F',
+                    color: i === 0 ? '#F4F0E7' : '#F4F0E7',
+                    borderRadius: 8,
+                    padding: i === 0 ? '9px 13px' : '7px 12px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 10,
+                    boxShadow: i === 0 ? '4px 4px 0 #0C0C0F' : '3px 3px 0 #FFE600',
+                    maxWidth: 'calc(100% - 28px)',
+                  }}
+                >
+                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: i === 0 ? 15.5 : 14 }}>
                     {t.emoji} {t.label}
                   </span>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{t.sharePercent}%</span>
+                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: i === 0 ? '#FFE600' : '#CCFF00', fontWeight: 800 }}>
+                    {t.sharePercent}%
+                  </span>
                 </div>
               </div>
             ))}
           </PosterReveal>
 
-          <PosterReveal delay={0.22} exportMode={exportMode}>
-            <div style={{ fontSize: 12, opacity: 0.8 }}>
+          <PosterReveal delay={0.22} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
+            <div style={{ fontSize: 12, fontWeight: 700 }}>
               Подсчитано по ключевым смысловым кластерам вашей переписки
             </div>
           </PosterReveal>
@@ -312,30 +354,45 @@ export function renderSlidePart3({ slide, data, exportMode = false }: SlideRende
             overflow: 'hidden',
           }}
         >
-          <PosterReveal exportMode={exportMode}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: accent }}>
+          <EditorialSwirlBackdrop lineColor="#F3F0E8" accentColor={accent} opacity={0.3} />
+
+          <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
+            <span
+              style={{
+                display: 'inline-block',
+                background: accent,
+                color: '#0C0C0F',
+                fontFamily: 'var(--font-mono)',
+                fontSize: 11,
+                fontWeight: 800,
+                padding: '4px 10px',
+                borderRadius: 999,
+              }}
+            >
               {slide.eyebrow}
-            </div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 27, lineHeight: 1.06, margin: '6px 0 0' }}>
+            </span>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 27, lineHeight: 1.06, margin: '8px 0 0' }}>
               {pageIdx === 0 ? 'Победители года 🏆' : 'И ещё награды года 🎖️'}
             </h2>
           </PosterReveal>
 
-          <PosterReveal delay={0.12} exportMode={exportMode} style={{ display: 'grid', gap: 9 }}>
-            {slice.map((nom) => (
+          <PosterReveal delay={0.12} exportMode={exportMode} style={{ position: 'relative', zIndex: 2, display: 'grid', gap: 9 }}>
+            {slice.map((nom, idx) => (
               <div
                 key={nom.id}
                 style={{
-                  background: '#17171F',
-                  border: `1.5px solid ${accent}73`,
+                  background: '#171720',
+                  border: `2px solid ${accent}`,
                   borderRadius: 15,
                   padding: '10px 13px',
                   display: 'flex',
                   alignItems: 'center',
                   gap: 11,
+                  transform: idx % 2 === 0 ? 'rotate(-0.8deg)' : 'rotate(0.8deg)',
+                  boxShadow: `4px 4px 0 ${accent}`,
                 }}
               >
-                <span style={{ fontSize: 28 }}>{nom.badgeEmoji}</span>
+                <span style={{ fontSize: 27 }}>{nom.badgeEmoji}</span>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ fontWeight: 800, fontSize: 13.5, color: accent }}>{nom.title}</div>
                   <div style={{ fontSize: 12.5, fontWeight: 700, marginTop: 2 }}>
@@ -349,7 +406,7 @@ export function renderSlidePart3({ slide, data, exportMode = false }: SlideRende
             ))}
           </PosterReveal>
 
-          <PosterReveal delay={0.22} exportMode={exportMode}>
+          <PosterReveal delay={0.22} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
             <MarqueeBanner
               text="ЗОЛОТЫЕ НОМИНАЦИИ TELEGRAM WRAPPED 2026"
               bg={accent}
@@ -450,62 +507,73 @@ export function renderSlidePart3({ slide, data, exportMode = false }: SlideRende
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
-            padding: '62px 24px 66px',
+            padding: '58px 22px 64px',
             overflow: 'hidden',
           }}
         >
-          {/* Soft radiant ambient glow */}
-          <div
-            style={{
-              position: 'absolute',
-              top: '28%',
-              left: '50%',
-              width: 320,
-              height: 320,
-              transform: 'translate(-50%, -50%)',
-              background: 'radial-gradient(circle, rgba(30,255,150,0.22), rgba(139,110,255,0.12), transparent 70%)',
-              pointerEvents: 'none',
-            }}
-          />
+          <FlutedWave colors={['#1EFF96', '#00C4FF', '#8B6EFF']} height="26%" />
+          <EditorialSwirlBackdrop lineColor="#F3F0E8" accentColor="#1EFF96" opacity={0.28} />
 
           <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#1EFF96' }}>
-              {slide.eyebrow}
-            </div>
-          </PosterReveal>
-
-          <PosterReveal delay={0.12} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-            <h2
+            <span
               style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: 31,
-                lineHeight: 1.08,
-                margin: '0 0 14px',
-              }}
-            >
-              {personA.shortName} & {personB.shortName}
-            </h2>
-            <p style={{ fontSize: 15, lineHeight: 1.55, color: 'rgba(243,240,232,0.86)', margin: 0 }}>
-              {finaleLine}
-            </p>
-            <div
-              style={{
-                marginTop: 18,
                 display: 'inline-block',
-                background: '#1EFF96',
-                color: '#0C0C0F',
+                background: '#0C0C0F',
+                color: '#1EFF96',
+                fontFamily: 'var(--font-mono)',
+                fontSize: 11,
                 fontWeight: 800,
-                fontSize: 13.5,
-                padding: '9px 16px',
+                padding: '4px 10px',
                 borderRadius: 999,
               }}
             >
-              {finaleBadge}
+              {slide.eyebrow}
+            </span>
+          </PosterReveal>
+
+          <PosterReveal delay={0.12} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
+            <div
+              style={{
+                background: 'rgba(18,18,25,0.92)',
+                border: '2px solid #1EFF96',
+                borderRadius: 20,
+                padding: '18px 16px',
+                boxShadow: '6px 6px 0 #8B6EFF',
+              }}
+            >
+              <h2
+                style={{
+                  fontFamily: 'var(--font-display)',
+                  fontSize: 28,
+                  lineHeight: 1.08,
+                  margin: '0 0 12px',
+                  color: '#CCFF00',
+                }}
+              >
+                {personA.shortName} & {personB.shortName}
+              </h2>
+              <p style={{ fontSize: 14.5, lineHeight: 1.55, color: 'rgba(243,240,232,0.9)', margin: 0 }}>
+                {finaleLine}
+              </p>
+              <div
+                style={{
+                  marginTop: 16,
+                  display: 'inline-block',
+                  background: '#1EFF96',
+                  color: '#0C0C0F',
+                  fontWeight: 800,
+                  fontSize: 13,
+                  padding: '8px 14px',
+                  borderRadius: 999,
+                }}
+              >
+                {finaleBadge}
+              </div>
             </div>
           </PosterReveal>
 
           <PosterReveal delay={0.22} exportMode={exportMode} style={{ position: 'relative', zIndex: 2 }}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, opacity: 0.6 }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, opacity: 0.72 }}>
               На следующем экране — ваша общая карточка для сохранения в 1080×1920 →
             </div>
           </PosterReveal>
@@ -519,7 +587,11 @@ export function renderSlidePart3({ slide, data, exportMode = false }: SlideRende
         Boolean(data.liveMedia?.enabled) &&
         config.privacyMode !== 'no-quotes' &&
         config.privacyMode !== 'stats-only';
-      const heroPhoto = showMedia ? data.liveMedia?.photos[0] : undefined;
+      const selectedPhotos = showMedia
+        ? data.liveMedia?.photos.filter((p) => p.selected !== false) || []
+        : [];
+      const heroPhoto =
+        selectedPhotos.find((p) => p.isHero) || selectedPhotos[0];
 
       return (
         <div
@@ -537,25 +609,36 @@ export function renderSlidePart3({ slide, data, exportMode = false }: SlideRende
           }}
         >
           {/* Reference Image 2 inspired ribbed graphic crown */}
-          <FlutedWave colors={['#00C4FF', '#1E3BFF', '#8B6EFF']} height="28%" />
+          <FlutedWave colors={['#00C4FF', '#1E3BFF', '#FF2B8E']} height="30%" />
+          <CornerTargetRings ringColor="rgba(12,12,15,0.12)" strokeWidth={8} />
 
-          {/* Center Hero Photo (if folder/ZIP photos loaded) + Dark Badge */}
+          {/* Center Hero Photo (if selected) + Dark Editorial Badge */}
           <PosterReveal exportMode={exportMode} style={{ position: 'relative', zIndex: 2, marginTop: 8 }}>
             {heroPhoto ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <img
-                  src={heroPhoto.url}
-                  alt={heroPhoto.dateLabel}
+                <div
                   style={{
-                    width: 102,
-                    height: 102,
-                    objectFit: 'cover',
+                    background: '#FFFFFF',
+                    padding: 4,
                     borderRadius: 14,
-                    border: '3px solid #0C0C0F',
-                    boxShadow: '0 12px 24px rgba(0,0,0,0.28)',
+                    border: '2.5px solid #0C0C0F',
+                    boxShadow: '5px 5px 0 #0C0C0F',
                     flexShrink: 0,
+                    transform: 'rotate(-2deg)',
                   }}
-                />
+                >
+                  <img
+                    src={heroPhoto.url}
+                    alt={heroPhoto.dateLabel}
+                    style={{
+                      width: 96,
+                      height: 96,
+                      objectFit: 'cover',
+                      borderRadius: 9,
+                      display: 'block',
+                    }}
+                  />
+                </div>
                 <div
                   style={{
                     background: '#0C0C0F',
@@ -564,7 +647,7 @@ export function renderSlidePart3({ slide, data, exportMode = false }: SlideRende
                     padding: '12px 14px',
                     flex: 1,
                     minWidth: 0,
-                    boxShadow: '0 12px 24px rgba(0,0,0,0.24)',
+                    boxShadow: '5px 5px 0 #FF2B8E',
                   }}
                 >
                   <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, color: '#CCFF00', letterSpacing: '0.08em' }}>
@@ -585,7 +668,7 @@ export function renderSlidePart3({ slide, data, exportMode = false }: SlideRende
                   color: '#F3F0E8',
                   borderRadius: 18,
                   padding: '16px 18px',
-                  boxShadow: '0 14px 28px rgba(0,0,0,0.28)',
+                  boxShadow: '6px 6px 0 #FF2B8E',
                 }}
               >
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#CCFF00', letterSpacing: '0.1em' }}>

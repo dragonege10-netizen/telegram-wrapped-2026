@@ -256,8 +256,13 @@ export interface LiveMediaPhoto {
   url: string;
   authorId: string;
   authorName: string;
+  dateKey: string;
   dateLabel: string;
   caption?: string;
+  reactionEmojis?: string[];
+  reason: string;
+  selected: boolean;
+  isHero?: boolean;
 }
 
 export interface LiveMediaSticker {
@@ -272,8 +277,12 @@ export interface LiveMediaCircle {
   videoUrl?: string;
   authorId: string;
   authorName: string;
+  dateKey: string;
   dateLabel: string;
   durationSeconds: number;
+  reactionEmojis?: string[];
+  reason: string;
+  selected: boolean;
 }
 
 export interface LiveMediaVoice {
@@ -283,6 +292,8 @@ export interface LiveMediaVoice {
   authorName: string;
   dateLabel: string;
   durationSeconds: number;
+  reason?: string;
+  selected: boolean;
 }
 
 export interface LiveMediaBundle {

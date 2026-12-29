@@ -114,10 +114,8 @@ export function App() {
     setStage('curate');
   };
 
-  const handleToggleLiveMedia = (enabled: boolean) => {
-    setAnalytics((prev) =>
-      prev && prev.liveMedia ? { ...prev, liveMedia: { ...prev.liveMedia, enabled } } : prev
-    );
+  const handleUpdateLiveMedia = (nextMedia: ChatAnalyticsResult['liveMedia']) => {
+    setAnalytics((prev) => (prev ? { ...prev, liveMedia: nextMedia } : prev));
   };
 
   const handleUpdateMoments = (curatedMoments: CuratedMoment[]) => {
@@ -237,7 +235,7 @@ export function App() {
         analytics={analytics}
         onUpdateMoments={handleUpdateMoments}
         onUpdateNominations={handleUpdateNominations}
-        onToggleLiveMedia={handleToggleLiveMedia}
+        onUpdateLiveMedia={handleUpdateLiveMedia}
         onBack={() => setStage('setup')}
         onLaunchStory={() => setStage('story')}
       />

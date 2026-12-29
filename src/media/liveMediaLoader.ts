@@ -5,8 +5,9 @@ import type {
   ParsedChatResult,
 } from '../types/wrapped';
 import { formatDateKeyShortRu, getFirstWordName, getSafePersonName } from '../utils/formatters';
+import { isLaughterMessage, isLoveOrWarmMessage } from '../utils/russianNlp';
 
-function blobToCompactImageDataUrl(blob: Blob, maxDim = 420): Promise<string> {
+function blobToCompactImageDataUrl(blob: Blob, maxDim = 440): Promise<string> {
   return new Promise((resolve, reject) => {
     const objUrl = URL.createObjectURL(blob);
     const img = new Image();
@@ -25,7 +26,6 @@ function blobToCompactImageDataUrl(blob: Blob, maxDim = 420): Promise<string> {
           return;
         }
         ctx.drawImage(img, 0, 0, w, h);
-        // Preserve transparency for WebP stickers when supported, else JPEG
         const isWebp = blob.type.includes('webp');
         const out = isWebp
           ? canvas.toDataURL('image/webp', 0.82)
@@ -45,9 +45,141 @@ function blobToCompactImageDataUrl(blob: Blob, maxDim = 420): Promise<string> {
   });
 }
 
+interface ScoredCandidate {
+  msg: NormalizedMessage;
+  score: number;
+  reason: string;
+  contextCaption?: string;
+}
+
 /**
- * Extracts compact, privacy-aware live media highlights (photos, sticker thumbnails,
- * circular video thumbnails + playable clips, and voice samples) from a loaded folder or ZIP.
+ * Inspects nearby messages (within 3 minutes) to find reactions, captions, laughter,
+ * or replies that explain WHY a photo or video circle is memorable instead of random.
+ */
+function scoreMediaCandidate(
+  inRange: NormalizedMessage[],
+  idx: number,
+  peakDayKey?: string,
+  kind: 'photo' | 'circle' = 'photo'
+): ScoredCandidate {
+  const m = inRange[idx];
+  let score = 0;
+  const reasons: string[] = [];
+
+  if (m.reactions.length > 0) {
+    score += 8 + Math.min(6, m.reactions.length * 2);
+    const emojis = m.reactions
+      .map((r) => r.emoji)
+      .filter(Boolean)
+      .slice(0, 3)
+      .join(' ');
+    reasons.push(emojis ? `Реакции ${emojis}` : 'Есть реакции');
+  }
+
+  const trimmed = m.text.trim();
+  let contextCaption = trimmed.length >= 2 ? trimmed.slice(0, 88) : undefined;
+  if (trimmed.length >= 6) {
+    score += 6;
+    reasons.push('С подписью');
+  }
+
+  // Look at next/prev 2 messages within 3 minutes for laughter, love, or direct reply
+  for (let offset = -1; offset <= 2; offset++) {
+    if (offset === 0) continue;
+    const neighbor = inRange[idx + offset];
+    if (!neighbor) continue;
+    const gapMs = Math.abs(neighbor.timestampMs - m.timestampMs);
+    if (gapMs > 180_000) continue;
+
+    const isDirectReply = neighbor.replyToId === m.id;
+    const nText = neighbor.text.trim();
+    if (isDirectReply) score += 5;
+
+    if (isLaughterMessage(nText, neighbor.reactions).isLaugh) {
+      score += 5;
+      if (!reasons.includes('Вызвало смех 😂')) reasons.push('Вызвало смех 😂');
+      if (!contextCaption && nText.length >= 3) {
+        contextCaption = nText.slice(0, 82);
+      }
+    } else if (isLoveOrWarmMessage(nText).isWarm) {
+      score += 4;
+      if (!reasons.includes('Тёплый отклик ❤️')) reasons.push('Тёплый отклик ❤️');
+      if (!contextCaption && nText.length >= 3) {
+        contextCaption = nText.slice(0, 82);
+      }
+    } else if (isDirectReply && !contextCaption && nText.length >= 4) {
+      contextCaption = nText.slice(0, 82);
+      reasons.push('С ответом');
+    }
+  }
+
+  if (peakDayKey && m.dateKey === peakDayKey) {
+    score += 4;
+    reasons.push('День-рекорд 🔥');
+  }
+
+  if (kind === 'circle') {
+    if (m.durationSeconds >= 6 && m.durationSeconds <= 50) score += 3;
+    else if (m.durationSeconds >= 3) score += 1;
+  }
+
+  const reason =
+    reasons[0] ||
+    (kind === 'circle'
+      ? `Кружочек ${m.durationSeconds || 0}с`
+      : 'Момент из переписки');
+
+  return { msg: m, score, reason, contextCaption };
+}
+
+/**
+ * Picks diverse candidates balanced across both participants & different months,
+ * prioritizing semantically high-scoring moments first.
+ */
+function pickBalancedScored(
+  scored: ScoredCandidate[],
+  limit: number,
+  personAId: string
+): ScoredCandidate[] {
+  const sorted = [...scored].sort((a, b) => b.score - a.score);
+  const picked: ScoredCandidate[] = [];
+  const usedIds = new Set<number>();
+  const usedMonths = new Map<string, number>();
+
+  // Pass 1: try alternating A / B among highest-scoring moments on distinct months
+  let wantA = true;
+  for (let pass = 0; pass < sorted.length && picked.length < limit; pass++) {
+    const candidate = sorted.find((c) => {
+      if (usedIds.has(c.msg.id)) return false;
+      const isA = c.msg.authorId === personAId;
+      if (isA !== wantA) return false;
+      const monthCount = usedMonths.get(c.msg.dateKey.slice(0, 7)) || 0;
+      return c.score >= 6 || monthCount < 2;
+    });
+    if (candidate) {
+      picked.push(candidate);
+      usedIds.add(candidate.msg.id);
+      const mk = candidate.msg.dateKey.slice(0, 7);
+      usedMonths.set(mk, (usedMonths.get(mk) || 0) + 1);
+    }
+    wantA = !wantA;
+  }
+
+  // Pass 2: fill remaining slots by highest score
+  for (const c of sorted) {
+    if (picked.length >= limit) break;
+    if (!usedIds.has(c.msg.id)) {
+      picked.push(c);
+      usedIds.add(c.msg.id);
+    }
+  }
+
+  return picked;
+}
+
+/**
+ * Extracts smart, semantically scored live media highlights (with extra candidates
+ * so users can curate, swap, or pick the hero cover photo before viewing Stories).
  */
 export async function extractLiveMediaHighlights(
   parsed: ParsedChatResult,
@@ -68,66 +200,45 @@ export async function extractLiveMediaHighlights(
       m.dateKey <= config.endDate
   );
 
-  // 1. Select up to 6 featured photos (prioritize peak day & reacted photos, then evenly spaced)
-  const photoMsgs = inRange.filter((m) => m.isPhoto && m.photoPath && !m.hasSpoiler);
-  const pickedPhotos: NormalizedMessage[] = [];
-  const usedPhotoIds = new Set<number>();
-
-  // Peak day photos first (max 2)
-  if (peakDayKey) {
-    for (const m of photoMsgs) {
-      if (pickedPhotos.length >= 2) break;
-      if (m.dateKey === peakDayKey) {
-        pickedPhotos.push(m);
-        usedPhotoIds.add(m.id);
-      }
-    }
-  }
-  // Reacted photos next (max 2)
-  for (const m of photoMsgs) {
-    if (pickedPhotos.length >= 4) break;
-    if (!usedPhotoIds.has(m.id) && m.reactions.length > 0) {
-      pickedPhotos.push(m);
-      usedPhotoIds.add(m.id);
-    }
-  }
-  // Spread across the year up to 6
-  if (pickedPhotos.length < 6 && photoMsgs.length > 0) {
-    const step = Math.max(1, Math.floor(photoMsgs.length / (6 - pickedPhotos.length + 1)));
-    for (let i = 0; i < photoMsgs.length && pickedPhotos.length < 6; i += step) {
-      const m = photoMsgs[i];
-      if (!usedPhotoIds.has(m.id)) {
-        pickedPhotos.push(m);
-        usedPhotoIds.add(m.id);
-      }
+  // 1. Score all photos & extract up to 12 candidate thumbnails (top 4 selected by default)
+  const scoredPhotos: ScoredCandidate[] = [];
+  for (let i = 0; i < inRange.length; i++) {
+    const m = inRange[i];
+    if (m.isPhoto && m.photoPath && !m.hasSpoiler) {
+      scoredPhotos.push(scoreMediaCandidate(inRange, i, peakDayKey, 'photo'));
     }
   }
 
+  const candidatePhotos = pickBalancedScored(scoredPhotos, 12, config.personAId);
   const photos: LiveMediaBundle['photos'] = [];
-  for (const m of pickedPhotos) {
+  for (const item of candidatePhotos) {
+    const m = item.msg;
     if (!m.photoPath) continue;
     try {
       const blob = await resolver(m.photoPath);
       if (!blob) continue;
       const url = await blobToCompactImageDataUrl(blob, 440);
+      const reactionEmojis = m.reactions.map((r) => r.emoji).filter(Boolean).slice(0, 3);
       photos.push({
         id: m.id,
         url,
         authorId: m.authorId,
         authorName: authorLabel(m.authorId),
+        dateKey: m.dateKey,
         dateLabel: formatDateKeyShortRu(m.dateKey),
-        caption: m.text.trim() ? m.text.trim().slice(0, 90) : undefined,
+        caption: item.contextCaption,
+        reactionEmojis: reactionEmojis.length > 0 ? reactionEmojis : undefined,
+        reason: item.reason,
+        selected: photos.length < 4,
+        isHero: photos.length === 0,
       });
     } catch {
       // Skip unreadable/corrupted image file gracefully
     }
   }
 
-  // 2. Top 4 most frequent stickers (use .webp directly or thumbnail for .tgs/.webm)
-  const stickerGroups = new Map<
-    string,
-    { path: string; emoji: string; count: number }
-  >();
+  // 2. Top 4 most frequent stickers (.webp directly or thumbnail for .tgs/.webm)
+  const stickerGroups = new Map<string, { path: string; emoji: string; count: number }>();
   for (const m of inRange) {
     if (m.mediaType !== 'sticker') continue;
     const imgPath =
@@ -163,58 +274,65 @@ export async function extractLiveMediaHighlights(
     }
   }
 
-  // 3. Up to 3 video circles (thumbnail data URL + local playable video Blob URL)
-  const circleMsgs = inRange.filter(
-    (m) => m.mediaType === 'video_message' && (m.thumbPath || m.filePath)
-  );
-  const circles: LiveMediaBundle['circles'] = [];
-  if (circleMsgs.length > 0) {
-    const pickIndices = [
-      0,
-      Math.floor(circleMsgs.length / 2),
-      circleMsgs.length - 1,
-    ];
-    const seenIdx = new Set<number>();
-    for (const idx of pickIndices) {
-      if (seenIdx.has(idx) || idx < 0 || idx >= circleMsgs.length) continue;
-      seenIdx.add(idx);
-      const m = circleMsgs[idx];
-      try {
-        let thumbUrl = '';
-        if (m.thumbPath) {
-          const tBlob = await resolver(m.thumbPath);
-          if (tBlob) thumbUrl = await blobToCompactImageDataUrl(tBlob, 240);
-        }
-        let videoUrl: string | undefined;
-        if (m.filePath) {
-          const vBlob = await resolver(m.filePath);
-          if (vBlob) videoUrl = URL.createObjectURL(vBlob);
-        }
-        if (thumbUrl || videoUrl) {
-          circles.push({
-            id: m.id,
-            thumbUrl,
-            videoUrl,
-            authorId: m.authorId,
-            authorName: authorLabel(m.authorId),
-            dateLabel: formatDateKeyShortRu(m.dateKey),
-            durationSeconds: m.durationSeconds,
-          });
-        }
-      } catch {
-        // Skip
-      }
+  // 3. Score all video circles & extract up to 8 candidates (top 3 selected by default)
+  const scoredCircles: ScoredCandidate[] = [];
+  for (let i = 0; i < inRange.length; i++) {
+    const m = inRange[i];
+    if (m.mediaType === 'video_message' && (m.thumbPath || m.filePath)) {
+      scoredCircles.push(scoreMediaCandidate(inRange, i, peakDayKey, 'circle'));
     }
   }
 
-  // 4. Up to 2 voice message samples (longest or notable)
-  const voiceMsgs = inRange
-    .filter((m) => m.mediaType === 'voice_message' && m.filePath && m.durationSeconds >= 3)
-    .sort((a, b) => b.durationSeconds - a.durationSeconds)
-    .slice(0, 2);
+  const candidateCircles = pickBalancedScored(scoredCircles, 8, config.personAId);
+  const circles: LiveMediaBundle['circles'] = [];
+  for (const item of candidateCircles) {
+    const m = item.msg;
+    try {
+      let thumbUrl = '';
+      if (m.thumbPath) {
+        const tBlob = await resolver(m.thumbPath);
+        if (tBlob) thumbUrl = await blobToCompactImageDataUrl(tBlob, 240);
+      }
+      let videoUrl: string | undefined;
+      if (m.filePath) {
+        const vBlob = await resolver(m.filePath);
+        if (vBlob) videoUrl = URL.createObjectURL(vBlob);
+      }
+      if (thumbUrl || videoUrl) {
+        const reactionEmojis = m.reactions.map((r) => r.emoji).filter(Boolean).slice(0, 3);
+        circles.push({
+          id: m.id,
+          thumbUrl,
+          videoUrl,
+          authorId: m.authorId,
+          authorName: authorLabel(m.authorId),
+          dateKey: m.dateKey,
+          dateLabel: formatDateKeyShortRu(m.dateKey),
+          durationSeconds: m.durationSeconds,
+          reactionEmojis: reactionEmojis.length > 0 ? reactionEmojis : undefined,
+          reason: item.reason,
+          selected: circles.length < 3,
+        });
+      }
+    } catch {
+      // Skip
+    }
+  }
 
+  // 4. Up to 4 notable voice samples (balanced + longest)
+  const scoredVoices: ScoredCandidate[] = [];
+  for (let i = 0; i < inRange.length; i++) {
+    const m = inRange[i];
+    if (m.mediaType === 'voice_message' && m.filePath && m.durationSeconds >= 3) {
+      const c = scoreMediaCandidate(inRange, i, peakDayKey, 'circle');
+      c.score += Math.min(8, Math.round(m.durationSeconds / 12));
+      scoredVoices.push(c);
+    }
+  }
+  const candidateVoices = pickBalancedScored(scoredVoices, 4, config.personAId);
   const voices: LiveMediaBundle['voices'] = [];
-  for (const m of voiceMsgs) {
+  for (const item of candidateVoices) {
+    const m = item.msg;
     if (!m.filePath) continue;
     try {
       const aBlob = await resolver(m.filePath);
@@ -226,6 +344,8 @@ export async function extractLiveMediaHighlights(
         authorName: authorLabel(m.authorId),
         dateLabel: formatDateKeyShortRu(m.dateKey),
         durationSeconds: m.durationSeconds,
+        reason: item.reason,
+        selected: voices.length < 2,
       });
     } catch {
       // Skip
