@@ -125,19 +125,28 @@ const LOVE_REGEX =
 
 const WARM_EMOJI_REGEX = /[❤️🩷💖💘💝🫂🥰😘😍🫶]/u;
 
+const EXPLICIT_LOVE_PHRASE_REGEX =
+  /(?:^|[^\p{L}])(?:я\s+тебя\s+люблю+|я\s+люблю+\s+тебя|тебя\s+(?:очень\s+|так\s+|сильно\s+|безумно\s+)?люблю+|люблю+\s+(?:тебя|сильно|безумно|безмерно|всем\s+сердцем|больше\s+жизни|сво(?:ю|его)\s+(?:жену|мужа|девушку|парня|любим\p{L}*)|родн\p{L}+|солн\p{L}*|котик\p{L}*|зай\p{L}*)|(?:очень|так|сильно|безумно)\s+люблю+(?:\s+тебя)?|обожаю\s+тебя|безумно\s+обожаю|ты\s+мо[яй]\s+любов\p{L}*|i\s+love\s+(?:you|u)|love\s+(?:you|u))(?=$|[^\p{L}])/iu;
+
+const STANDALONE_LOVE_REGEX =
+  /^\s*(?:я\s+)?(?:очень\s+|так\s+|сильно\s+|безумно\s+)?люблю+(?:\s+(?:не\s+могу|очень|сильно|безумно))?[\s!.,❤️🩷💖💘💝🫂🥰😘😍🫶💋🤍💕💞💓💗]*$/iu;
+
+const NEGATED_OR_OBJECT_LOVE_REGEX =
+  /(?:^|[^\p{L}])не\s+люблю(?=$|[^\p{L}])/iu;
+
 export function isLoveOrWarmMessage(text: string): {
   isExplicitLove: boolean;
   isWarm: boolean;
 } {
   if (!text) return { isExplicitLove: false, isWarm: false };
   const lower = text.toLowerCase().replace(/ё/g, 'е');
+  const isNegated = NEGATED_OR_OBJECT_LOVE_REGEX.test(lower);
   const isExplicitLove =
-    /(?:люблю тебя|тебя люблю|обожаю тебя|скучаю по тебе|сильно люблю|люблю сильно|безумно люблю)/iu.test(
-      lower
-    );
+    !isNegated &&
+    (EXPLICIT_LOVE_PHRASE_REGEX.test(lower) || STANDALONE_LOVE_REGEX.test(lower));
   const isWarm =
     isExplicitLove ||
-    LOVE_REGEX.test(lower) ||
+    (!isNegated && LOVE_REGEX.test(lower)) ||
     /(?:^|[^\p{L}])(?:спасибо тебе|ценю тебя|горжусь тобой|ты молодец|береги себя|сладких снов|доброе утро|доброй ночи|удачи тебе|я рядом|все будет хорошо)(?=$|[^\p{L}])/iu.test(
       lower
     ) ||

@@ -106,12 +106,17 @@ export function renderSlidePart3({ slide, data, exportMode = false }: SlideRende
       const warmHeading =
         idx > 0 && warmMoment
           ? warmMoment.title
-          : rel === 'friends'
-            ? 'Братский саппорт и тёплые моменты'
-            : rel === 'work'
-              ? 'Моменты поддержки и командного духа'
-              : data.hasStrongLoveSignals
-                ? `${formatNumberRu(data.totalLoveMessages)} тёплых признаний`
+          : data.totalLoveMessages > 0 && rel !== 'work'
+            ? `${formatNumberRu(data.totalLoveMessages)} ${pluralizeRu(
+                data.totalLoveMessages,
+                'признание в любви',
+                'признания в любви',
+                'признаний в любви'
+              )}`
+            : rel === 'friends'
+              ? 'Братский саппорт и тёплые моменты'
+              : rel === 'work'
+                ? 'Моменты поддержки и командного духа'
                 : 'Слова поддержки, которые грели год';
       return (
         <div
@@ -147,6 +152,43 @@ export function renderSlidePart3({ slide, data, exportMode = false }: SlideRende
             <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 26, lineHeight: 1.06, margin: '10px 0 0' }}>
               {warmHeading}
             </h2>
+            {idx === 0 && data.totalLoveMessages > 0 && (
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: 6,
+                  marginTop: 10,
+                }}
+              >
+                <span
+                  style={{
+                    background: 'rgba(255,43,142,0.2)',
+                    border: '1px solid rgba(255,43,142,0.55)',
+                    borderRadius: 999,
+                    padding: '4px 10px',
+                    fontSize: 11.5,
+                    fontWeight: 800,
+                    color: '#FFB3DF',
+                  }}
+                >
+                  {personA.shortName}: {formatNumberRu(personA.loveCount)} ❤️
+                </span>
+                <span
+                  style={{
+                    background: 'rgba(255,43,142,0.2)',
+                    border: '1px solid rgba(255,43,142,0.55)',
+                    borderRadius: 999,
+                    padding: '4px 10px',
+                    fontSize: 11.5,
+                    fontWeight: 800,
+                    color: '#FFB3DF',
+                  }}
+                >
+                  {personB.shortName}: {formatNumberRu(personB.loveCount)} ❤️
+                </span>
+              </div>
+            )}
           </PosterReveal>
 
           <PosterReveal delay={0.14} exportMode={exportMode} style={{ position: 'relative', zIndex: 2, display: 'grid', gap: 9 }}>
@@ -707,6 +749,9 @@ export function renderSlidePart3({ slide, data, exportMode = false }: SlideRende
                 <div>3. Пик: {data.peakMonth.label}</div>
                 <div>4. Смех: {formatNumberRu(data.totalLaughterMessages)}×</div>
                 <div>5. Ночью: {formatNumberRu(data.nightTalks.totalNightMessages)}</div>
+                {data.totalLoveMessages > 0 && (
+                  <div>6. Люблю: {formatNumberRu(data.totalLoveMessages)}× ❤️</div>
+                )}
               </div>
             </div>
 

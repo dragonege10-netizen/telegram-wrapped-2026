@@ -3,7 +3,7 @@ import { normalizeRawTelegramExport } from '../../parser/telegramParser';
 import { analyzeChat } from '../metricsEngine';
 import { buildDemoTelegramExport } from '../../data/demoData';
 import { getFirstWordName, getSafePersonName } from '../../utils/formatters';
-import { stemRuWord } from '../../utils/russianNlp';
+import { isLoveOrWarmMessage, stemRuWord } from '../../utils/russianNlp';
 import {
   decodeWrappedFromShareHash,
   encodeWrappedToShareUrl,
@@ -168,5 +168,14 @@ describe('Telegram parser and analytics engine', () => {
       },
     });
     expect(slidesSixSelected.filter((s) => s.kind === 'photo-gallery').length).toBe(2);
+  });
+
+  it('accurately counts genuine love confessions and skips food/negated phrases', () => {
+    expect(isLoveOrWarmMessage('Я тебя люблю ❤️').isExplicitLove).toBe(true);
+    expect(isLoveOrWarmMessage('Очень люблю!!').isExplicitLove).toBe(true);
+    expect(isLoveOrWarmMessage('I love you so much').isExplicitLove).toBe(true);
+    expect(isLoveOrWarmMessage('Обожаю тебя').isExplicitLove).toBe(true);
+    expect(isLoveOrWarmMessage('Люблю пиццу и кофе').isExplicitLove).toBe(false);
+    expect(isLoveOrWarmMessage('Не люблю понедельники').isExplicitLove).toBe(false);
   });
 });
