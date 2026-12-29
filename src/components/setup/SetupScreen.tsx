@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   CheckCircle2,
+  ExternalLink,
   FileJson,
   FolderOpen,
   Image as ImageIcon,
@@ -745,6 +746,46 @@ export function SetupScreen({
                 <div style={{ display: 'grid', gap: 14 }}>
                   <div
                     style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 10,
+                      background: 'rgba(0,196,255,0.08)',
+                      border: '1px solid rgba(0,196,255,0.35)',
+                      borderRadius: 14,
+                      padding: '10px 14px',
+                    }}
+                  >
+                    <div style={{ fontSize: 12.5, lineHeight: 1.45, color: 'rgba(243,240,232,0.88)', flex: '1 1 260px' }}>
+                      Нужна именно версия <strong style={{ color: '#00C4FF' }}>Telegram Desktop</strong> (Windows / macOS / Linux) —
+                      в мобильном приложении и в версии «Telegram» из Mac App Store нужного экспорта в JSON нет.
+                    </div>
+                    <a
+                      href="https://desktop.telegram.org/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        background: '#00C4FF',
+                        color: '#0C0C0F',
+                        borderRadius: 999,
+                        padding: '8px 14px',
+                        fontWeight: 800,
+                        fontSize: 12.5,
+                        textDecoration: 'none',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      <ExternalLink size={14} />
+                      Скачать Telegram Desktop
+                    </a>
+                  </div>
+
+                  <div
+                    style={{
                       display: 'grid',
                       gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
                       gap: 10,
@@ -755,7 +796,7 @@ export function SetupScreen({
                         step: '01',
                         accent: '#CCFF00',
                         title: 'Откройте Telegram Desktop',
-                        text: 'Зайдите в нужный личный чат в компьютерной версии Telegram (Windows или macOS). В мобильном приложении кнопки экспорта переписки нет.',
+                        text: 'Скачайте версию с desktop.telegram.org (для Windows или macOS), войдите и откройте нужный личный чат.',
                       },
                       {
                         step: '02',
@@ -941,8 +982,8 @@ export function SetupScreen({
                       a: 'Нет. Весь анализ текста, поиск мемов, расчёт графиков и рендеринг PNG происходят 100% локально в памяти вашего браузера. Переписка не передаётся ни на серверы, ни во внешние AI/нейросети.',
                     },
                     {
-                      q: 'Можно ли сделать с телефона, если под рукой нет компьютера?',
-                      a: 'Мобильный Telegram не умеет экспортировать историю, но вы можете выгрузить result.json или .zip один раз в Telegram Desktop на ПК, переслать себе в «Избранное» и дальше открыть этот сайт с телефона — файл отлично обработается на iPhone и Android.',
+                      q: 'Можно ли сделать с телефона или в обычном Telegram для Mac?',
+                      a: 'Нет, экспорт в JSON есть только в Telegram Desktop (скачивается с desktop.telegram.org). Достаточно один раз выгрузить result.json или .zip на компьютере, переслать себе в «Избранное» и дальше открыть этот сайт с телефона на iPhone или Android.',
                     },
                     {
                       q: 'Подходит ли только для пары, или для друга/брата/коллег тоже?',
